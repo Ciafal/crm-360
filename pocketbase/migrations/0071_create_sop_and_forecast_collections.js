@@ -135,6 +135,101 @@ migrate(
           updated TEXT DEFAULT (strftime('%Y-%m-%d %H:%M:%fZ', 'now'))
         );
       `).execute()
+
+      // ------------------------------------------------------------------
+      // S&OP | Planejamento Comercial 2027 (CRM 360º CIAFAL)
+      // ------------------------------------------------------------------
+      db.newQuery(`
+        CREATE TABLE IF NOT EXISTS sop_config (
+          id TEXT PRIMARY KEY,
+          ano_planejamento INTEGER NOT NULL,
+          peso_2023 REAL DEFAULT 0.1,
+          peso_2024 REAL DEFAULT 0.2,
+          peso_2025 REAL DEFAULT 0.3,
+          peso_2026 REAL DEFAULT 0.4,
+          metodo_default TEXT DEFAULT 'ponderado',
+          fator_crescimento_organico REAL DEFAULT 1.03,
+          fator_ganho_participacao REAL DEFAULT 1.05,
+          fator_expansao_mix REAL DEFAULT 1.02,
+          fator_perdas_previstas REAL DEFAULT 0.97,
+          preco_medio_ton_brl REAL DEFAULT 6000,
+          margem_media_percent REAL DEFAULT 18,
+          updated_by TEXT,
+          created TEXT DEFAULT (strftime('%Y-%m-%d %H:%M:%fZ', 'now')),
+          updated TEXT DEFAULT (strftime('%Y-%m-%d %H:%M:%fZ', 'now'))
+        );
+      `).execute()
+
+      db.newQuery(`
+        CREATE TABLE IF NOT EXISTS sop_analise_cliente (
+          id TEXT PRIMARY KEY,
+          cliente_id TEXT NOT NULL,
+          ano_planejamento INTEGER NOT NULL,
+          classificacao_auto TEXT,
+          classificacao_gestor TEXT,
+          classificacao_justificativa TEXT,
+          classificacao_by TEXT,
+          classificacao_at TEXT,
+          tendencia_percent REAL,
+          risco_perda TEXT,
+          analise_json TEXT DEFAULT '{}',
+          created TEXT DEFAULT (strftime('%Y-%m-%d %H:%M:%fZ', 'now')),
+          updated TEXT DEFAULT (strftime('%Y-%m-%d %H:%M:%fZ', 'now'))
+        );
+      `).execute()
+      db.newQuery(`CREATE INDEX IF NOT EXISTS idx_sop_analise_cli_ano ON sop_analise_cliente (cliente_id, ano_planejamento);`).execute()
+
+      db.newQuery(`
+        CREATE TABLE IF NOT EXISTS sop_potencial (
+          id TEXT PRIMARY KEY,
+          cliente_id TEXT NOT NULL,
+          ano_planejamento INTEGER NOT NULL,
+          potencial_total_tons REAL,
+          participacao_atual_percent REAL,
+          participacao_pretendida_percent REAL,
+          potencial_capturavel_tons REAL,
+          nivel_confianca TEXT DEFAULT 'media',
+          fonte TEXT DEFAULT 'inferencia_ia',
+          updated_by TEXT,
+          created TEXT DEFAULT (strftime('%Y-%m-%d %H:%M:%fZ', 'now')),
+          updated TEXT DEFAULT (strftime('%Y-%m-%d %H:%M:%fZ', 'now'))
+        );
+      `).execute()
+      db.newQuery(`CREATE INDEX IF NOT EXISTS idx_sop_potencial_cli_ano ON sop_potencial (cliente_id, ano_planejamento);`).execute()
+
+      db.newQuery(`
+        CREATE TABLE IF NOT EXISTS sop_meta (
+          id TEXT PRIMARY KEY,
+          cliente_id TEXT NOT NULL,
+          ano_planejamento INTEGER NOT NULL,
+          meta_conservadora_tons REAL,
+          meta_realista_tons REAL,
+          meta_otimista_tons REAL,
+          meta_ia_tons REAL,
+          meta_vendedor_tons REAL,
+          meta_aprovada_tons REAL,
+          justificativa TEXT,
+          updated_by TEXT,
+          created TEXT DEFAULT (strftime('%Y-%m-%d %H:%M:%fZ', 'now')),
+          updated TEXT DEFAULT (strftime('%Y-%m-%d %H:%M:%fZ', 'now'))
+        );
+      `).execute()
+      db.newQuery(`CREATE INDEX IF NOT EXISTS idx_sop_meta_cli_ano ON sop_meta (cliente_id, ano_planejamento);`).execute()
+
+      db.newQuery(`
+        CREATE TABLE IF NOT EXISTS sop_audit (
+          id TEXT PRIMARY KEY,
+          acao TEXT NOT NULL,
+          cliente_id TEXT,
+          campo TEXT,
+          valor_anterior TEXT,
+          valor_novo TEXT,
+          justificativa TEXT,
+          usuario TEXT,
+          created TEXT DEFAULT (strftime('%Y-%m-%d %H:%M:%fZ', 'now'))
+        );
+      `).execute()
+      db.newQuery(`CREATE INDEX IF NOT EXISTS idx_sop_audit_cliente ON sop_audit (cliente_id, created);`).execute()
     } catch (e) {
       console.log('0071_create_sop_and_forecast_collections error:', e)
     }
