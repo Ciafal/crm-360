@@ -14,12 +14,12 @@
 import pb from '@/lib/pocketbase/client'
 import { mockClientes, mockProdutosCliente, mockNFsCliente } from '@/data/mockCommercialData'
 import { crmStorage } from '@/lib/crm-storage'
+import { calcularCenariosMeta } from './sop2027_cenarios'
 import type {
   Sop2027Config,
   SopBaseHistorica,
   SopAnaliseCliente,
   SopPotencial,
-  SopMetaCliente,
   SopGridRow,
   SopDashboardKpis,
   SopClassificacao,
@@ -657,13 +657,13 @@ class Sop2027Service {
       const potOverride = this.overrides.potenciais[base.clienteId]
       const potencial = potOverride ? buildPotencial(base, potOverride) : potencialBase
 
-      const { meta, memoria } = calcularMeta2027(base, potencial, config, analise.classificacao)
-
-      // Cenários
-      const conservadora = round2(meta * 0.9)
-      const realista = meta
-      const otimista = round2(meta * 1.12)
+      // Cenários — motor determinístico (sop2027_cenarios.ts) — meta realista = metaIA
+      const cenarios = calcularCenariosMeta(base, potencial, config, analise.classificacao)
+      const conservadora = cenarios.conservador.meta
+      const realista = cenarios.realista.meta
+      const otimista = cenarios.otimista.meta
       const metaIA = realista
+      void meta // fórmula completa anterior substituída pelo motor de cenários
       const metaVendedorEditada = this.overrides.metas[base.clienteId]?.metaVendedor
       const metaAprovada = this.overrides.metas[base.clienteId]?.metaAprovada
 
@@ -719,7 +719,12 @@ class Sop2027Service {
         incrementoTons: round2(realista - total2026),
         faturamentoPrevistoBRL,
         margemPrevistaBRL,
-        memoria: memoria.map((m) => ({ ...m })),
+        memoria: cenarios.realista.memoria,
+        memoriaCenarios: {
+          conservador: cenarios.conservador.memoria,
+          realista: cenarios.realista.memoria,
+          otimista: cenarios.otimista.memoria,
+        },
         analise,
         potencial,
         updatedAt: this.overrides.metas[base.clienteId]?.updatedAt ?? null,
