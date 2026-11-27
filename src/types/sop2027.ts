@@ -54,10 +54,20 @@ export interface SopBaseHistorica {
   representanteId: string
   representanteNome: string
   regiao: string
-  volumesAnuais: { y2023: number | null; y2024: number | null; y2025: number | null; y2026: number | null }
+  volumesAnuais: {
+    y2023: number | null
+    y2024: number | null
+    y2025: number | null
+    y2026: number | null
+  }
   projetado2026: number | null
   total2026: number | null
-  faturamentoAnualBRL: { y2023: number | null; y2024: number | null; y2025: number | null; y2026: number | null }
+  faturamentoAnualBRL: {
+    y2023: number | null
+    y2024: number | null
+    y2025: number | null
+    y2026: number | null
+  }
   precoMedioTonBRL: Record<number, number | null>
   precoMedioTonGeral: number | null
   frequenciaComprasAno: number | null

@@ -12,11 +12,7 @@
  */
 
 import pb from '@/lib/pocketbase/client'
-import {
-  mockClientes,
-  mockProdutosCliente,
-  mockNFsCliente,
-} from '@/data/mockCommercialData'
+import { mockClientes, mockProdutosCliente, mockNFsCliente } from '@/data/mockCommercialData'
 import { crmStorage } from '@/lib/crm-storage'
 import type {
   Sop2027Config,
@@ -95,7 +91,7 @@ function tendenciaLinear(serie: { ano: number; volume: number | null }[]): numbe
   const cov = sum(pts.map((p) => (p.ano - xBar) * (p.volume - yBar)))
   const varX = sum(pts.map((p) => (p.ano - xBar) ** 2))
   if (varX === 0) return null
-  return round2(yBar + cov / varX * (2026 - xBar)) // valor anualizado p/ 2026
+  return round2(yBar + (cov / varX) * (2026 - xBar)) // valor anualizado p/ 2026
 }
 
 function labelTendencia(slope: number | null): SopBaseHistorica['tendenciaLabel'] {
@@ -128,7 +124,12 @@ export function buildBaseHistorica(): Map<string, SopBaseHistorica> {
       return nf.statusEntrega === 'Entregue' || nf.statusEntrega === 'Faturada'
     })
 
-    const volumes: Record<number, number | null> = { 2023: null, 2024: null, 2025: null, 2026: null }
+    const volumes: Record<number, number | null> = {
+      2023: null,
+      2024: null,
+      2025: null,
+      2026: null,
+    }
     const faturamento: Record<number, number | null> = {
       2023: null,
       2024: null,
@@ -149,15 +150,17 @@ export function buildBaseHistorica(): Map<string, SopBaseHistorica> {
     // levada aos 12 meses, menos o já realizado. Sem realizado → sem projeção.
     const projetado2026 = (() => {
       if (realizado2026 === null || realizado2026 <= 0) return null
-      const meses = new Set(nfs.filter((nf) => anoDe(nf.dataEmissao) === 2026).map((nf) => nf.dataEmissao.split('/')[1]))
+      const meses = new Set(
+        nfs
+          .filter((nf) => anoDe(nf.dataEmissao) === 2026)
+          .map((nf) => nf.dataEmissao.split('/')[1]),
+      )
       const mesesComNF = Math.max(1, meses.size)
       if (mesesComNF >= 12) return 0 // ano fechado: nada a projetar
       return round2((realizado2026 / mesesComNF) * 12 - realizado2026)
     })()
 
-    const frequencia = new Set(
-      nfs.map((nf) => nf.dataEmissao).filter((d) => !isNaN(anoDe(d))),
-    )
+    const frequencia = new Set(nfs.map((nf) => nf.dataEmissao).filter((d) => !isNaN(anoDe(d))))
 
     // Preço médio/t: faturamento / volume por ano, se houver volume.
     const precoMedioPorTon: Record<number, number | null> = {
@@ -185,7 +188,9 @@ export function buildBaseHistorica(): Map<string, SopBaseHistorica> {
       }
     }
     const sazonalidadeMensal =
-      mesesComDado > 0 ? mesesAgg.map((v) => round2(v / Math.max(1, Math.ceil(mesesComDado / 12)))) : null
+      mesesComDado > 0
+        ? mesesAgg.map((v) => round2(v / Math.max(1, Math.ceil(mesesComDado / 12))))
+        : null
 
     const volumeTotal = sum(Object.values(volumes).filter((v): v is number => v !== null))
     const precoMedioGeral =
@@ -205,7 +210,12 @@ export function buildBaseHistorica(): Map<string, SopBaseHistorica> {
       representanteId: c.supervisorId,
       representanteNome: c.supervisor,
       regiao: `${c.cidade}/${c.uf}`,
-      volumesAnuais: { y2023: volumes[2023], y2024: volumes[2024], y2025: volumes[2025], y2026: volumes[2026] },
+      volumesAnuais: {
+        y2023: volumes[2023],
+        y2024: volumes[2024],
+        y2025: volumes[2025],
+        y2026: volumes[2026],
+      },
       projetado2026: projetado2026,
       total2026:
         volumes[2026] !== null || projetado2026 !== null
@@ -221,7 +231,10 @@ export function buildBaseHistorica(): Map<string, SopBaseHistorica> {
       precoMedioTonGeral: precoMedioGeral,
       frequenciaComprasAno:
         volumes.some((v) => v !== null) && volumeTotal > 0
-          ? round2(frequencia.size / Math.max(1, [2023, 2024, 2025, 2026].filter((a) => volumes[a] !== null).length))
+          ? round2(
+              frequencia.size /
+                Math.max(1, [2023, 2024, 2025, 2026].filter((a) => volumes[a] !== null).length),
+            )
           : null,
       ultimaCompraData: c.ultimaCompraData || null,
       volumeMedioMensalTons:
@@ -284,9 +297,11 @@ function buildAnalise(base: SopBaseHistorica): SopAnaliseCliente {
 
   // Dependência de família: concentração por família nos produtos do cliente
   const porFamilia = new Map<string, number>()
-  for (const p of produtos) porFamilia.set(p.familia, (porFamilia.get(p.familia) || 0) + p.volume12mTon)
+  for (const p of produtos)
+    porFamilia.set(p.familia, (porFamilia.get(p.familia) || 0) + p.volume12mTon)
   const totalFam = sum([...porFamilia.values()])
-  const familiaPrincipal = totalFam > 0 ? [...porFamilia.entries()].sort((a, b) => b[1] - a[1])[0] : null
+  const familiaPrincipal =
+    totalFam > 0 ? [...porFamilia.entries()].sort((a, b) => b[1] - a[1])[0] : null
   const dependenciaFamiliaPercent =
     familiaPrincipal && totalFam > 0 ? round2((familiaPrincipal[1] / totalFam) * 100) : null
 
@@ -335,7 +350,8 @@ function buildPotencial(base: SopBaseHistorica, editado?: Partial<SopPotencial>)
   const potencialTotal = editado?.potencialTotalTons ?? potencialInferido(base)
   const participacaoAtual =
     potencialTotal && potencialTotal > 0 ? round2((volumeAtual / potencialTotal) * 100) : null
-  const participacaoPretendida = editado?.participacaoPretendidaPercent ?? Math.min(30, (participacaoAtual ?? 0) + 10)
+  const participacaoPretendida =
+    editado?.participacaoPretendidaPercent ?? Math.min(30, (participacaoAtual ?? 0) + 10)
   const potencialCapturavel =
     potencialTotal !== null
       ? round2(potencialTotal * (participacaoPretendida / 100) - volumeAtual)
@@ -401,7 +417,10 @@ export function calcularMeta2027(
       unidade: 't',
       detalhe: serie
         .filter((s) => s.volume !== null)
-        .map((s) => `${s.ano}: ${round2(s.volume!)} t × ${config.pesosAnuais[`y${s.ano}` as keyof typeof config.pesosAnuais] * 100}%`)
+        .map(
+          (s) =>
+            `${s.ano}: ${round2(s.volume!)} t × ${config.pesosAnuais[`y${s.ano}` as keyof typeof config.pesosAnuais] * 100}%`,
+        )
         .join(' · '),
     })
   } else {
@@ -442,7 +461,8 @@ export function calcularMeta2027(
   })
 
   // Expansão de mix — classes de retomada
-  const fatorMix = classificacao === 'Recuperação' || classificacao === 'Reativação' ? config.fatorExpansaoMix : 0
+  const fatorMix =
+    classificacao === 'Recuperação' || classificacao === 'Reativação' ? config.fatorExpansaoMix : 0
   const mixStep = volumeBase * fatorMix
   meta += mixStep
   memoria.push({
@@ -453,9 +473,10 @@ export function calcularMeta2027(
   })
 
   // Recuperação — classes Recuperação/Reativação: alvo ≥ volume-base
-  const recuperacao = classificacao === 'Recuperação' || classificacao === 'Reativação'
-    ? Math.max(0, volumeBase - (base.total2026 ?? 0))
-    : 0
+  const recuperacao =
+    classificacao === 'Recuperação' || classificacao === 'Reativação'
+      ? Math.max(0, volumeBase - (base.total2026 ?? 0))
+      : 0
   meta += recuperacao
   memoria.push({
     label: 'Recuperação (volta ao volume-base)',
@@ -469,7 +490,9 @@ export function calcularMeta2027(
   meta -= perdas
   memoria.push({
     label: 'Perdas previstas (risco de churn)',
-    formula: perdas ? `meta parcial × ${(1 - config.fatorPerdasPrevistas) * 100}%` : '0 — não aplicável',
+    formula: perdas
+      ? `meta parcial × ${(1 - config.fatorPerdasPrevistas) * 100}%`
+      : '0 — não aplicável',
     valor: round2(-perdas),
     unidade: 't',
   })
@@ -493,7 +516,10 @@ class Sop2027Service {
   private overrides: {
     metas: Record<string, Partial<SopMetaCliente>>
     potenciais: Record<string, Partial<SopPotencial>>
-    classificacoes: Record<string, { classificacao: SopClassificacao; justificativa: string; by: string; at: string }>
+    classificacoes: Record<
+      string,
+      { classificacao: SopClassificacao; justificativa: string; by: string; at: string }
+    >
   } = { metas: {}, potenciais: {}, classificacoes: {} }
 
   private overridesLoaded = false
@@ -570,7 +596,10 @@ class Sop2027Service {
   }
 
   getLocalConfig(): Sop2027Config {
-    const saved = crmStorage.getJSON<Partial<Sop2027Config> | null>('crm360:sop2027_config_v1', null)
+    const saved = crmStorage.getJSON<Partial<Sop2027Config> | null>(
+      'crm360:sop2027_config_v1',
+      null,
+    )
     return saved ? { ...DEFAULT_SOP2027_CONFIG, ...saved } : { ...DEFAULT_SOP2027_CONFIG }
   }
 
@@ -606,11 +635,7 @@ class Sop2027Service {
   }
 
   /** Grid completo: base SAP/CRM + análise + potencial + meta + edição do gestor. */
-  async getGrid(
-    filters: Sop2027Filters,
-    userRole: string,
-    userId: string,
-  ): Promise<SopGridRow[]> {
+  async getGrid(filters: Sop2027Filters, userRole: string, userId: string): Promise<SopGridRow[]> {
     this.loadOverrides()
     const config = await this.getConfig()
     if (!this.cacheBase) this.cacheBase = buildBaseHistorica()
@@ -682,7 +707,12 @@ class Sop2027Service {
         metaIA,
         metaVendedor: metaVendedorEditada ?? null,
         metaAprovada: metaAprovada ?? null,
-        statusAprovacao: metaAprovada != null ? 'aprovada' : metaVendedorEditada != null ? 'em_aprovacao' : 'pendente',
+        statusAprovacao:
+          metaAprovada != null
+            ? 'aprovada'
+            : metaVendedorEditada != null
+              ? 'em_aprovacao'
+              : 'pendente',
         crescimento2027x2026Percent:
           total2026 > 0 ? round2(((realista - total2026) / total2026) * 100) : null,
         incrementoTons: round2(realista - total2026),
@@ -711,11 +741,14 @@ class Sop2027Service {
   /** Filtros pós-RBAC: empresa, vendedor, representante, região, classificação, família. */
   applyFilters(rows: SopGridRow[], filters: Sop2027Filters): SopGridRow[] {
     let out = [...rows]
-    if (filters.empresa && filters.empresa !== 'ALL') out = out.filter((r) => r.grupoEconomico === filters.empresa)
-    if (filters.vendedorId && filters.vendedorId !== 'ALL') out = out.filter((r) => r.vendedorId === filters.vendedorId)
+    if (filters.empresa && filters.empresa !== 'ALL')
+      out = out.filter((r) => r.grupoEconomico === filters.empresa)
+    if (filters.vendedorId && filters.vendedorId !== 'ALL')
+      out = out.filter((r) => r.vendedorId === filters.vendedorId)
     if (filters.representanteId && filters.representanteId !== 'ALL')
       out = out.filter((r) => r.representanteId === filters.representanteId)
-    if (filters.regiao && filters.regiao !== 'ALL') out = out.filter((r) => r.regiao === filters.regiao)
+    if (filters.regiao && filters.regiao !== 'ALL')
+      out = out.filter((r) => r.regiao === filters.regiao)
     if (filters.classificacao && filters.classificacao !== 'ALL')
       out = out.filter((r) => r.classificacao === filters.classificacao)
     if (filters.busca && filters.busca.trim()) {
@@ -754,9 +787,9 @@ class Sop2027Service {
     this.persistOverrides()
 
     try {
-      const existing = await pb.collection(PB_META).getFirstListItem(
-        `cliente_id = "${input.clienteId}" && ano_planejamento = 2027`,
-      )
+      const existing = await pb
+        .collection(PB_META)
+        .getFirstListItem(`cliente_id = "${input.clienteId}" && ano_planejamento = 2027`)
       await pb.collection(PB_META).update(existing.id, {
         cliente_id: input.clienteId,
         ano_planejamento: 2027,
@@ -769,7 +802,8 @@ class Sop2027Service {
         await pb.collection(PB_META).create({
           cliente_id: input.clienteId,
           ano_planejamento: 2027,
-          [input.campo === 'metaVendedor' ? 'meta_vendedor_tons' : 'meta_aprovada_tons']: input.valor,
+          [input.campo === 'metaVendedor' ? 'meta_vendedor_tons' : 'meta_aprovada_tons']:
+            input.valor,
           justificativa: input.justificativa,
           updated_by: input.usuario,
         })
@@ -807,9 +841,9 @@ class Sop2027Service {
     this.persistOverrides()
 
     try {
-      const existing = await pb.collection(PB_ANALISE).getFirstListItem(
-        `cliente_id = "${input.clienteId}" && ano_planejamento = 2027`,
-      )
+      const existing = await pb
+        .collection(PB_ANALISE)
+        .getFirstListItem(`cliente_id = "${input.clienteId}" && ano_planejamento = 2027`)
       await pb.collection(PB_ANALISE).update(existing.id, {
         classificacao_gestor: input.classificacao,
         classificacao_justificativa: input.justificativa,
@@ -861,9 +895,9 @@ class Sop2027Service {
     this.persistOverrides()
 
     try {
-      const existing = await pb.collection(PB_POTENCIAL).getFirstListItem(
-        `cliente_id = "${input.clienteId}" && ano_planejamento = 2027`,
-      )
+      const existing = await pb
+        .collection(PB_POTENCIAL)
+        .getFirstListItem(`cliente_id = "${input.clienteId}" && ano_planejamento = 2027`)
       await pb.collection(PB_POTENCIAL).update(existing.id, {
         potencial_total_tons: input.potencialTotalTons,
         participacao_pretendida_percent: input.participacaoPretendidaPercent,
@@ -899,8 +933,7 @@ class Sop2027Service {
 
   /** KPIs do dashboard executivo — calculados do grid (dados reais). */
   calcularKpis(rows: SopGridRow[], config: Sop2027Config): SopDashboardKpis {
-    const sumBy = (fn: (r: SopGridRow) => number | null) =>
-      round2(sum(rows.map((r) => fn(r) ?? 0)))
+    const sumBy = (fn: (r: SopGridRow) => number | null) => round2(sum(rows.map((r) => fn(r) ?? 0)))
 
     const realizado2025 = sumBy((r) => r.volumesAnuais.y2025)
     const fechamento2026 = sumBy((r) => r.total2026)
@@ -925,15 +958,21 @@ class Sop2027Service {
       potencialCapturavel,
       participacaoMediaPonderada,
       faturamentoPrevistoBRL: round2(meta2027 * config.precoMedioTonBRL),
-      margemPrevistaBRL: round2(meta2027 * config.precoMedioTonBRL * (config.margemMediaPercent / 100)),
+      margemPrevistaBRL: round2(
+        meta2027 * config.precoMedioTonBRL * (config.margemMediaPercent / 100),
+      ),
       volumeRecuperacaoTons: sumBy((r) =>
-        ['Recuperação', 'Reativação'].includes(r.classificacao) ? r.metaRealista - (r.total2026 ?? 0) : 0,
+        ['Recuperação', 'Reativação'].includes(r.classificacao)
+          ? r.metaRealista - (r.total2026 ?? 0)
+          : 0,
       ),
       volumeNovosNegociosTons: sumBy((r) =>
         r.classificacao === 'Novos clientes' ? r.metaRealista : 0,
       ),
-      volumeMixTons: sumBy((r) => (r.classificacao === 'Expansão' ? r.potencialCapturavelTons ?? 0 : 0)),
-      volumeEmRiscoTons: sumBy((r) => (r.classificacao === 'Risco' ? r.total2026 ?? 0 : 0)),
+      volumeMixTons: sumBy((r) =>
+        r.classificacao === 'Expansão' ? (r.potencialCapturavelTons ?? 0) : 0,
+      ),
+      volumeEmRiscoTons: sumBy((r) => (r.classificacao === 'Risco' ? (r.total2026 ?? 0) : 0)),
       metasPendentes,
     }
   }
@@ -943,7 +982,10 @@ class Sop2027Service {
     const preco = config?.precoMedioTonBRL ?? DEFAULT_SOP2027_CONFIG.precoMedioTonBRL
     const v = (n: number | null, mode: SopMetricMode): string => {
       if (n === null || n === undefined) return '—'
-      if (mode === 'brl') return round2(n * preco).toFixed(2).replace('.', ',')
+      if (mode === 'brl')
+        return round2(n * preco)
+          .toFixed(2)
+          .replace('.', ',')
       return round2(n).toFixed(2).replace('.', ',')
     }
     const header = [

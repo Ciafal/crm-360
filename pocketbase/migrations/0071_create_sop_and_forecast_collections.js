@@ -177,7 +177,9 @@ migrate(
           updated TEXT DEFAULT (strftime('%Y-%m-%d %H:%M:%fZ', 'now'))
         );
       `).execute()
-      db.newQuery(`CREATE INDEX IF NOT EXISTS idx_sop_analise_cli_ano ON sop_analise_cliente (cliente_id, ano_planejamento);`).execute()
+      db.newQuery(
+        `CREATE INDEX IF NOT EXISTS idx_sop_analise_cli_ano ON sop_analise_cliente (cliente_id, ano_planejamento);`,
+      ).execute()
 
       db.newQuery(`
         CREATE TABLE IF NOT EXISTS sop_potencial (
@@ -195,7 +197,9 @@ migrate(
           updated TEXT DEFAULT (strftime('%Y-%m-%d %H:%M:%fZ', 'now'))
         );
       `).execute()
-      db.newQuery(`CREATE INDEX IF NOT EXISTS idx_sop_potencial_cli_ano ON sop_potencial (cliente_id, ano_planejamento);`).execute()
+      db.newQuery(
+        `CREATE INDEX IF NOT EXISTS idx_sop_potencial_cli_ano ON sop_potencial (cliente_id, ano_planejamento);`,
+      ).execute()
 
       db.newQuery(`
         CREATE TABLE IF NOT EXISTS sop_meta (
@@ -214,7 +218,9 @@ migrate(
           updated TEXT DEFAULT (strftime('%Y-%m-%d %H:%M:%fZ', 'now'))
         );
       `).execute()
-      db.newQuery(`CREATE INDEX IF NOT EXISTS idx_sop_meta_cli_ano ON sop_meta (cliente_id, ano_planejamento);`).execute()
+      db.newQuery(
+        `CREATE INDEX IF NOT EXISTS idx_sop_meta_cli_ano ON sop_meta (cliente_id, ano_planejamento);`,
+      ).execute()
 
       db.newQuery(`
         CREATE TABLE IF NOT EXISTS sop_audit (
@@ -229,7 +235,9 @@ migrate(
           created TEXT DEFAULT (strftime('%Y-%m-%d %H:%M:%fZ', 'now'))
         );
       `).execute()
-      db.newQuery(`CREATE INDEX IF NOT EXISTS idx_sop_audit_cliente ON sop_audit (cliente_id, created);`).execute()
+      db.newQuery(
+        `CREATE INDEX IF NOT EXISTS idx_sop_audit_cliente ON sop_audit (cliente_id, created);`,
+      ).execute()
     } catch (e) {
       console.log('0071_create_sop_and_forecast_collections error:', e)
     }
