@@ -110,6 +110,11 @@ export default function Layout() {
   // Módulos complementares para o menu "Mais"
   const SECONDARY_NAV_ITEMS = [
     {
+      name: 'S&OP 2027',
+      path: '/crm360/sop-2027',
+      desc: 'Planejamento Comercial 2027 — metas por cliente',
+    },
+    {
       name: 'S&OP / Forecast',
       path: '/crm360/planejamento-sop',
       desc: 'Demanda F0-F4, FVA & Waterfall',

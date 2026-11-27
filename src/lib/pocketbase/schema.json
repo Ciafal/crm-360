@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-27T19:12:42.862Z",
+  "generatedAt": "2026-11-27T19:44:37.573Z",
   "collections": [
     {
       "name": "users",
@@ -3280,6 +3280,462 @@
         "CREATE INDEX idx_mock_emails_rec_st ON mock_emails (recipient, status)",
         "CREATE INDEX idx_mock_emails_created ON mock_emails (created DESC)"
       ]
+    },
+    {
+      "name": "sop_meta",
+      "type": "base",
+      "apiRules": {
+        "list": null,
+        "view": null,
+        "create": null,
+        "update": null,
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "cliente_id",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "cliente_codigo",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "cliente_nome",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "vendedor_id",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "vendedor_nome",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "ano",
+          "type": "number",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "meta_conservadora",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "meta_realista",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "meta_otimista",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "meta_sistema",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "metodo_base",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "nivel_confianca",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "meta_proposta_vendedor",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "justificativa_vendedor",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "meta_aprovada",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "justificativa_gestor",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "status_aprovacao",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "crescimento_2027x2026_percent",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "incremento_tons",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "faturamento_previsto_brl",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "margem_prevista_brl",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "memoria_calculo",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "potencial_total_tons",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "participacao_atual_percent",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "participacao_pretendida_percent",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "potencial_disponivel_tons",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "potencial_capturavel_tons",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "potencial_fonte",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "potencial_confianca",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "potencial_atualizado_em",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "classificacao",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "classificacao_sugerida",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "classificacao_justificativa",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "classificacao_editada_por",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onUpdate"]
+        }
+      ],
+      "indexes": ["CREATE UNIQUE INDEX idx_sop_meta_cliente_ano ON sop_meta (cliente_id, ano)"]
+    },
+    {
+      "name": "sop_analise_cliente",
+      "type": "base",
+      "apiRules": {
+        "list": null,
+        "view": null,
+        "create": null,
+        "update": null,
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "cliente_id",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "ano",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "tendencia",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "regularidade",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "sazonalidade",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "eventos_atipicos",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "produtos_abandonados",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "dependencia_familias",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onUpdate"]
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX idx_sop_analise_cliente_ano ON sop_analise_cliente (cliente_id, ano)"
+      ]
+    },
+    {
+      "name": "sop_potencial",
+      "type": "base",
+      "apiRules": {
+        "list": null,
+        "view": null,
+        "create": null,
+        "update": null,
+        "delete": null
+      },
+      "fields": [],
+      "indexes": []
+    },
+    {
+      "name": "sop_audit",
+      "type": "base",
+      "apiRules": {
+        "list": null,
+        "view": null,
+        "create": null,
+        "update": null,
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "entidade",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "entidade_id",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "cliente_id",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "acao",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "campo",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "valor_anterior",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "valor_novo",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "justificativa",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "usuario_id",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "usuario_nome",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "usuario_role",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        }
+      ],
+      "indexes": ["CREATE INDEX idx_sop_audit_entidade_id ON sop_audit (entidade, entidade_id)"]
+    },
+    {
+      "name": "sop_config",
+      "type": "base",
+      "apiRules": {
+        "list": null,
+        "view": null,
+        "create": null,
+        "update": null,
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "chave",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "valor",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "atualizado_por",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onUpdate"]
+        }
+      ],
+      "indexes": ["CREATE UNIQUE INDEX idx_sop_config_chave ON sop_config (chave)"]
     }
   ]
 }

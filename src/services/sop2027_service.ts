@@ -26,6 +26,7 @@ import type {
   SopMemoriaCalculoStep,
   SopMetricMode,
   Sop2027Filters,
+  SopTendenciaLabel,
 } from '@/types/sop2027'
 
 const PB_META = 'sop_meta'
@@ -94,7 +95,7 @@ function tendenciaLinear(serie: { ano: number; volume: number | null }[]): numbe
   return round2(yBar + (cov / varX) * (2026 - xBar)) // valor anualizado p/ 2026
 }
 
-function labelTendencia(slope: number | null): SopBaseHistorica['tendenciaLabel'] {
+function labelTendencia(slope: number | null): SopTendenciaLabel {
   if (slope === null) return 'sem-dados'
   if (slope >= 5) return 'alta'
   if (slope >= 0) return 'estavel'
@@ -409,7 +410,7 @@ export function calcularMeta2027(
 
   const volumeBase = metodoEscolhido === 'tendencia' ? tend! : (ponderada ?? 0)
 
-  if (metodoEscolhido === 'ponderada' || metodoEscolhido === 'ponderado') {
+  if (metodoEscolhido === 'ponderado') {
     memoria.push({
       label: 'Volume-base (média ponderada 10/20/30/40%)',
       formula: 'Σ(volume ano × peso) ÷ Σ(pesos aplicados)',

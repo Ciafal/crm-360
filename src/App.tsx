@@ -169,6 +169,12 @@ const App = () => (
                 {/* Módulos Complementares ("Mais") */}
                 {/* S&OP / Demanda / Forecast */}
                 <Route path="/crm360/planejamento-sop" element={<PlanejamentoSop />} />
+                {/* S&OP 2027 — Planejamento Comercial 2027 (metas por cliente) */}
+                <Route path="/crm360/sop-2027" element={<PlanejamentoSop2027 />} />
+                <Route
+                  path="/crm360/planejamento-comercial-2027"
+                  element={<PlanejamentoSop2027 />}
+                />
                 <Route path="/crm360/planejamento" element={<PlanejamentoSop />} />
                 <Route path="/crm360/sop" element={<PlanejamentoSop />} />
                 <Route path="/crm360/forecast" element={<PlanejamentoSop />} />
