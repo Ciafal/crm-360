@@ -85,6 +85,19 @@ export interface SopMemoriaCalculoStep {
   detalhe?: string
 }
 
+/** Cenários 2027 derivados da meta realista (conservadora/realista/otimista). */
+export interface SopCenariosResult {
+  conservadora: number | null
+  realista: number | null
+  otimista: number | null
+}
+
+export interface SopMemoriaCenarios {
+  conservador: SopMemoriaCalculoStep[]
+  realista: SopMemoriaCalculoStep[]
+  otimista: SopMemoriaCalculoStep[]
+}
+
 export interface SopProdutoAbandonado {
   codigo: string
   descricao: string
@@ -107,13 +120,48 @@ export interface SopAnaliseCliente {
   justificativaGestor: string | null
 }
 
+/** Snapshot completo e preservado da meta IA + proposta/aprovação humana. */
+export interface SopMetaCompleta {
+  clienteId: string
+  codigoSap: string
+  clienteNome: string
+  vendedorId: string
+  vendedorNome: string
+  ano: number
+  metaConservadora: number
+  metaRealista: number
+  metaOtimista: number
+  /** Meta sugerida pela IA — NUNCA sobrescrita por edição humana. */
+  metaIA: number
+  metodoBase: 'ponderado' | 'tendencia'
+  nivelConfianca: SopConfianca
+  /** Proposta humana (editável — não afeta metaIA). */
+  metaVendedor: number | null
+  justificativa: string | null
+  metaAprovada: number | null
+  statusAprovacao: SopStatusAprovacao
+  crescimentoPercent: number | null
+  incrementoTons: number
+  faturamentoPrevistoBRL: number | null
+  margemPrevistaBRL: number | null
+  updatedAt: string | null
+  updatedBy: string | null
+}
+
 export interface SopMetaCliente {
   clienteId: string
-  metaVendedorTons: number | null
-  metaAprovadaTons: number | null
+  metaConservadora: number
+  metaRealista: number
+  metaOtimista: number
+  /** Snapshot da meta IA na primeira geração — preservado. */
+  metaIA: number
+  /** Proposta humana. */
+  metaVendedor: number | null
+  /** Aprovação do gestor. */
+  metaAprovada: number | null
   justificativa: string | null
-  updatedAt: string
-  updatedBy: string
+  updatedAt: string | null
+  updatedBy: string | null
 }
 
 export interface SopPotencial {
@@ -155,6 +203,7 @@ export interface SopGridRow {
   metaConservadora: number
   metaRealista: number
   metaOtimista: number
+  /** Meta sugerida pela IA — snapshot preservado mesmo após edição humana. */
   metaIA: number
   metaVendedor: number | null
   metaAprovada: number | null
@@ -164,6 +213,9 @@ export interface SopGridRow {
   faturamentoPrevistoBRL: number | null
   margemPrevistaBRL: number | null
   memoria: SopMemoriaCalculoStep[]
+  memoriaCenarios: SopMemoriaCenarios
+  /** Snapshot completo da meta (IA preservada + proposta/aprovação). */
+  metaCompleta: SopMetaCompleta
   analise: SopAnaliseCliente
   potencial: SopPotencial
   updatedAt: string | null
@@ -185,6 +237,8 @@ export interface SopDashboardKpis {
   volumeMixTons: number
   volumeEmRiscoTons: number
   metasPendentes: number
+  /** Demanda prevista (meta 2027) × capacidade (potencial total da carteira), em %. */
+  capacidadeDemandaPercent: number | null
 }
 
 export interface Sop2027Filters {
@@ -193,5 +247,18 @@ export interface Sop2027Filters {
   representanteId: string
   regiao: string
   classificacao: string
+  statusAprovacao: string
   busca: string
+  /** metadado de tela — total de linhas após filtros (não filtra). */
+  _count?: number
+}
+
+export const EMPTY_SOP2027_FILTERS: Sop2027Filters = {
+  empresa: 'ALL',
+  vendedorId: 'ALL',
+  representanteId: 'ALL',
+  regiao: 'ALL',
+  classificacao: 'ALL',
+  statusAprovacao: 'ALL',
+  busca: '',
 }
