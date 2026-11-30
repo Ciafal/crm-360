@@ -27,6 +27,7 @@ import type {
   SopMetricMode,
   Sop2027Filters,
   SopTendenciaLabel,
+  SopMetaCliente,
 } from '@/types/sop2027'
 
 const PB_META = 'sop_meta'
@@ -663,7 +664,6 @@ class Sop2027Service {
       const realista = cenarios.realista.meta
       const otimista = cenarios.otimista.meta
       const metaIA = realista
-      void meta // fórmula completa anterior substituída pelo motor de cenários
       const metaVendedorEditada = this.overrides.metas[base.clienteId]?.metaVendedor
       const metaAprovada = this.overrides.metas[base.clienteId]?.metaAprovada
 
@@ -1063,3 +1063,6 @@ class Sop2027Service {
 }
 
 export const sop2027Service = new Sop2027Service()
+
+/** Alias de compatibilidade — nome exato consumido por src/pages/PlanejamentoSop2027.tsx. */
+export { sop2027Service as sop2027_service }

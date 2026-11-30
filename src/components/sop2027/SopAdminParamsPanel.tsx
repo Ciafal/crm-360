@@ -9,6 +9,7 @@ import { Settings2, Save, CheckCircle2, AlertTriangle, RefreshCw } from 'lucide-
 import { sop2027Service } from '@/services/sop2027_service'
 import { useToast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
+import type { Sop2027Config } from '@/types/sop2027'
 
 interface SopAdminParamsPanelProps {
   isAdmin: boolean
@@ -31,9 +32,14 @@ export function SopAdminParamsPanel({ isAdmin }: SopAdminParamsPanelProps) {
     let cancelled = false
     const load = async () => {
       try {
-        const cfg = await sop2027Service.getParametros()
+        const cfg = await sop2027Service.getConfig()
         if (!cancelled) {
-          setPesos({ ...PESOS_DEFAULT, ...(cfg?.pesosAnuais as unknown as Record<string, number>) })
+          setPesos({
+            2023: Math.round((cfg.pesosAnuais.y2023 ?? 0) * 100),
+            2024: Math.round((cfg.pesosAnuais.y2024 ?? 0) * 100),
+            2025: Math.round((cfg.pesosAnuais.y2025 ?? 0) * 100),
+            2026: Math.round((cfg.pesosAnuais.y2026 ?? 0) * 100),
+          })
           setLoaded(true)
         }
       } catch {
@@ -66,10 +72,24 @@ export function SopAdminParamsPanel({ isAdmin }: SopAdminParamsPanelProps) {
     }
     setSaving(true)
     try {
-      const cfg = await sop2027Service.salvarParametros({ pesosAnuais: pesos })
+      const configAtual = await sop2027Service.getConfig()
+      const novaConfig: Sop2027Config = {
+        ...configAtual,
+        pesosAnuais: {
+          y2023: (Number(pesos['2023']) || 0) / 100,
+          y2024: (Number(pesos['2024']) || 0) / 100,
+          y2025: (Number(pesos['2025']) || 0) / 100,
+          y2026: (Number(pesos['2026']) || 0) / 100,
+        },
+      }
+      await sop2027Service.saveConfig(novaConfig, 'S&OP 2027 — Admin')
       // confirmação por reconsulta
-      const recheck = await sop2027Service.getParametros()
-      const ok = recheck?.id && recheck.id === cfg?.id
+      const recheck = await sop2027Service.getConfig()
+      const ok =
+        Math.round((recheck.pesosAnuais.y2023 ?? 0) * 100) === (Number(pesos['2023']) || 0) &&
+        Math.round((recheck.pesosAnuais.y2024 ?? 0) * 100) === (Number(pesos['2024']) || 0) &&
+        Math.round((recheck.pesosAnuais.y2025 ?? 0) * 100) === (Number(pesos['2025']) || 0) &&
+        Math.round((recheck.pesosAnuais.y2026 ?? 0) * 100) === (Number(pesos['2026']) || 0)
       toast({
         title: ok ? 'Parâmetros salvos' : 'Parâmetros possivelmente salvos',
         description: ok

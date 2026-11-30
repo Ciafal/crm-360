@@ -70,14 +70,11 @@ export function SopDashboardPanel({ kpis, rows }: Props) {
   const [paretoMetric, setParetoMetric] = useState<'2026' | 'meta2027'>('2026')
 
   const evolucaoData = useMemo(
-    () =>
-      [
-        { ano: '2023', volume: kpis.realizado2023 },
-        { ano: '2024', volume: kpis.realizado2024 },
-        { ano: '2025', volume: kpis.realizado2025 },
-        { ano: '2026e', volume: kpis.estimado2026 },
-        { ano: 'Meta 2027', volume: kpis.meta2027 },
-      ].map((d) => ({ ...d, volume: d.volume ?? 0 })),
+    () => [
+      { ano: '2025', volume: kpis.realizado2025 },
+      { ano: '2026 (fech.)', volume: kpis.fechamento2026 },
+      { ano: 'Meta 2027', volume: kpis.meta2027 },
+    ],
     [kpis],
   )
 
@@ -91,7 +88,7 @@ export function SopDashboardPanel({ kpis, rows }: Props) {
       )
       .slice(0, 12)
     return sorted.map((r) => ({
-      cliente: r.clienteNome.length > 14 ? `${r.clienteNome.slice(0, 13)}…` : r.clienteNome,
+      cliente: r.nomeCliente.length > 14 ? `${r.nomeCliente.slice(0, 13)}…` : r.nomeCliente,
       valor: paretoMetric === '2026' ? (r.total2026 ?? 0) : (r.metaRealista ?? 0),
     }))
   }, [rows, paretoMetric])
@@ -104,7 +101,7 @@ export function SopDashboardPanel({ kpis, rows }: Props) {
             (r.metaConservadora ?? 0) > 0 || (r.metaOtimista ?? 0) > 0 || (r.metaRealista ?? 0) > 0,
         )
         .map((r) => ({
-          cliente: r.clienteNome.length > 14 ? `${r.clienteNome.slice(0, 13)}…` : r.clienteNome,
+          cliente: r.nomeCliente.length > 14 ? `${r.nomeCliente.slice(0, 13)}…` : r.nomeCliente,
           Conservador: r.metaConservadora ?? 0,
           Realista: r.metaRealista ?? 0,
           Otimista: r.metaOtimista ?? 0,
@@ -119,13 +116,11 @@ export function SopDashboardPanel({ kpis, rows }: Props) {
     <div className="space-y-4">
       {/* KPIs */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2.5">
-        <KpiBox label="Realizado 2023" value={fmtT(kpis.realizado2023)} />
-        <KpiBox label="Realizado 2024" value={fmtT(kpis.realizado2024)} />
         <KpiBox label="Realizado 2025" value={fmtT(kpis.realizado2025)} />
         <KpiBox
-          label="Estimado fechamento 2026"
-          value={fmtT(kpis.estimado2026)}
-          sub={`Realizado 2026: ${fmtT(kpis.realizado2026)}`}
+          label="Fechamento 2026 (realizado + projetado)"
+          value={fmtT(kpis.fechamento2026)}
+          tone="primary"
         />
         <KpiBox label="Meta comercial 2027" value={fmtT(kpis.meta2027)} tone="primary" />
         <KpiBox
@@ -133,7 +128,7 @@ export function SopDashboardPanel({ kpis, rows }: Props) {
           value={fmtPct(kpis.crescimentoPrevistoPercent)}
           tone={(kpis.crescimentoPrevistoPercent ?? 0) >= 0 ? 'positive' : 'danger'}
         />
-        <KpiBox label="Potencial total da carteira" value={fmtT(kpis.potencialTotalCarteira)} />
+        <KpiBox label="Potencial total da carteira" value={fmtT(kpis.potencialTotal)} />
         <KpiBox
           label="Potencial capturável"
           value={fmtT(kpis.potencialCapturavel)}
@@ -141,15 +136,38 @@ export function SopDashboardPanel({ kpis, rows }: Props) {
         />
         <KpiBox
           label="Participação média ponderada"
-          value={fmtPct(kpis.participacaoMediaPonderadaPercent)}
+          value={fmtPct(kpis.participacaoMediaPonderada)}
         />
-        <KpiBox label="Volume de recuperação" value={fmtT(kpis.volumeRecuperacao)} />
-        <KpiBox label="Volume em risco" value={fmtT(kpis.volumeRisco)} tone="warning" />
+        <KpiBox label="Volume de recuperação" value={fmtT(kpis.volumeRecuperacaoTons)} />
+        <KpiBox label="Volume em risco" value={fmtT(kpis.volumeEmRiscoTons)} tone="warning" />
         <KpiBox
           label="Metas pendentes de aprovação"
-          value={String(kpis.metasPendentesAprovacao)}
+          value={String(kpis.metasPendentes)}
           tone="warning"
         />
+        <KpiBox
+          label="Faturamento previsto 2027"
+          value={kpis.faturamentoPrevistoBRL.toLocaleString('pt-BR', {
+            style: 'currency',
+            currency: 'BRL',
+            maximumFractionDigits: 0,
+          })}
+        />
+        <KpiBox
+          label="Margem prevista 2027"
+          value={kpis.margemPrevistaBRL.toLocaleString('pt-BR', {
+            style: 'currency',
+            currency: 'BRL',
+            maximumFractionDigits: 0,
+          })}
+        />
+        <KpiBox
+          label="Demanda × capacidade"
+          value={fmtPct(kpis.capacidadeDemandaPercent)}
+          sub="Meta 2027 sobre potencial total"
+        />
+        <KpiBox label="Volume mix/expansão" value={fmtT(kpis.volumeMixTons)} />
+        <KpiBox label="Volume novos negócios" value={fmtT(kpis.volumeNovosNegociosTons)} />
       </div>
 
       {/* Evolução histórica */}
