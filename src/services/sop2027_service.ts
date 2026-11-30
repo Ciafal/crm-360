@@ -232,7 +232,7 @@ export function buildBaseHistorica(): Map<string, SopBaseHistorica> {
       precoMedioTonBRL: precoMedioPorTon,
       precoMedioTonGeral: precoMedioGeral,
       frequenciaComprasAno:
-        volumes.some((v) => v !== null) && volumeTotal > 0
+        Object.values(volumes).some((v) => v !== null) && volumeTotal > 0
           ? round2(
               frequencia.size /
                 Math.max(1, [2023, 2024, 2025, 2026].filter((a) => volumes[a] !== null).length),
@@ -727,6 +727,36 @@ class Sop2027Service {
         },
         analise,
         potencial,
+        metaCompleta: {
+          clienteId: base.clienteId,
+          codigoSap: base.codigoSap,
+          clienteNome: base.nomeFantasia,
+          vendedorId: base.vendedorId,
+          vendedorNome: base.vendedorNome,
+          ano: 2027,
+          metaConservadora: conservadora,
+          metaRealista: realista,
+          metaOtimista: otimista,
+          metaIA,
+          metodoBase: config.metodo === 'tendencia' ? 'tendencia' : 'ponderado',
+          nivelConfianca: potencial.nivelConfianca,
+          metaVendedor: metaVendedorEditada ?? null,
+          justificativa: this.overrides.metas[base.clienteId]?.justificativa ?? null,
+          metaAprovada: metaAprovada ?? null,
+          statusAprovacao:
+            metaAprovada != null
+              ? 'aprovada'
+              : metaVendedorEditada != null
+                ? 'em_aprovacao'
+                : 'pendente',
+          crescimentoPercent:
+            total2026 > 0 ? round2(((realista - total2026) / total2026) * 100) : null,
+          incrementoTons: round2(realista - total2026),
+          faturamentoPrevistoBRL,
+          margemPrevistaBRL,
+          updatedAt: this.overrides.metas[base.clienteId]?.updatedAt ?? null,
+          updatedBy: this.overrides.metas[base.clienteId]?.updatedBy ?? null,
+        },
         updatedAt: this.overrides.metas[base.clienteId]?.updatedAt ?? null,
         updatedBy: this.overrides.metas[base.clienteId]?.updatedBy ?? null,
       })
@@ -980,6 +1010,8 @@ class Sop2027Service {
       ),
       volumeEmRiscoTons: sumBy((r) => (r.classificacao === 'Risco' ? (r.total2026 ?? 0) : 0)),
       metasPendentes,
+      capacidadeDemandaPercent:
+        potencialTotal > 0 ? round2((meta2027 / potencialTotal) * 100) : null,
     }
   }
 

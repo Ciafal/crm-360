@@ -1,25 +1,19 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useAuth } from '@/hooks/use-auth'
-import { sop2027_service } from '@/services/sop2027_service'
-import type { Sop2027Filters } from '@/types/sop2027'
+import { sop2027Service } from '@/services/sop2027_service'
+import {
+  EMPTY_SOP2027_FILTERS,
+  type SopDashboardKpis,
+  type Sop2027Filters,
+  type SopGridRow,
+} from '@/types/sop2027'
 import { SopDashboardPanel } from '@/components/sop2027/SopDashboardPanel'
-import { SopGrid } from '@/components/sop2027/Sop2027Grid'
+import { Sop2027Grid } from '@/components/sop2027/Sop2027Grid'
 import { SopAdminParamsPanel } from '@/components/sop2027/SopAdminParamsPanel'
-import {
-  SectionHeader,
-  TabNavigation,
-} from '@/components/gestao-clientes/shared/GestaoClientesUiKit'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
-import { Input } from '@/components/ui/input'
+import { TabNavigation } from '@/components/gestao-clientes/shared/GestaoClientesUiKit'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { RefreshCw, Search, TrendingUp } from 'lucide-react'
+import { RefreshCw, TrendingUp } from 'lucide-react'
 
 const TABS = [
   { id: 'dashboard', label: 'Dashboard Executivo' },
@@ -28,36 +22,26 @@ const TABS = [
 ]
 
 export default function PlanejamentoSop2027Page() {
-  const { profile } = useAuth()
-  const userRole = profile?.role ?? ''
-  const userId = profile?.id ?? ''
-  const isVendedor = userRole === 'VENDEDOR' || userRole === 'REPRESENTANTE_EXTERNO'
-  const isAdmin =
-    userRole === 'ADMIN' || userRole === 'GERENTE_COMERCIAL' || userRole === 'SUPERVISOR'
+  const { user } = useAuth()
+  const userRole = user?.role ?? ''
+  const userId = user?.id ?? ''
+  const isAdmin = userRole === 'ADMIN' || userRole === 'SUPERVISOR'
 
   const [tab, setTab] = useState('dashboard')
   const [loading, setLoading] = useState(true)
-  const [rows, setRows] = useState<ReturnType<typeof sop2027_service.buildGrid>['rows']>([])
-  const [kpis, setKpis] = useState<ReturnType<typeof sop2027_service.buildDashboardKpis> | null>(
-    null,
-  )
-  const [filters, setFilters] = useState<Sop2027Filters>({
-    busca: '',
-    vendedorId: 'todos',
-    regiao: 'todas',
-    segmento: 'todos',
-    classificacao: 'todas',
-    statusAprovacao: 'todos',
-  })
+  const [rows, setRows] = useState<SopGridRow[]>([])
+  const [kpis, setKpis] = useState<SopDashboardKpis | null>(null)
+  const [filters, setFilters] = useState<Sop2027Filters>(EMPTY_SOP2027_FILTERS)
 
   const load = async () => {
     setLoading(true)
     try {
-      const base = await sop2027_service.buildGrid({
-        vendedorId: isVendedor ? userId : filters.vendedorId,
-      })
-      setRows(base.rows)
-      setKpis(await sop2027_service.buildDashboardKpis(base.rows))
+      const [base, config] = await Promise.all([
+        sop2027Service.getGrid(EMPTY_SOP2027_FILTERS, userRole, userId),
+        sop2027Service.getConfig(),
+      ])
+      setRows(base)
+      setKpis(sop2027Service.calcularKpis(base, config))
     } catch (e) {
       console.error('[Sop2027] falha ao carregar base:', e)
       setRows([])
@@ -72,48 +56,15 @@ export default function PlanejamentoSop2027Page() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // Filtros de tela aplicados pós-RBAC (o serviço não filtra statusAprovacao).
   const filteredRows = useMemo(() => {
-    let out = rows
-    if (filters.vendedorId !== 'todos' && !isVendedor)
-      out = out.filter((r) => r.vendedorId === filters.vendedorId)
-    if (filters.regiao !== 'todas') out = out.filter((r) => r.regiao === filters.regiao)
-    if (filters.segmento !== 'todos') out = out.filter((r) => r.segmento === filters.segmento)
-    if (filters.classificacao !== 'todas')
-      out = out.filter((r) => r.classificacao === filters.classificacao)
-    if (filters.statusAprovacao !== 'todos')
+    let out = sop2027Service.applyFilters(rows, filters)
+    if (filters.statusAprovacao && filters.statusAprovacao !== 'ALL')
       out = out.filter((r) => r.statusAprovacao === filters.statusAprovacao)
-    const q = filters.busca.trim().toLowerCase()
-    if (q) {
-      out = out.filter(
-        (r) =>
-          r.clienteNome.toLowerCase().includes(q) ||
-          r.clienteCodigo.toLowerCase().includes(q) ||
-          (r.grupoEconomico ?? '').toLowerCase().includes(q),
-      )
-    }
     return out
-  }, [rows, filters, isVendedor])
+  }, [rows, filters])
 
-  const vendedores = useMemo(() => {
-    const m = new Map<string, string>()
-    rows.forEach((r) => {
-      if (r.vendedorId) m.set(r.vendedorId, r.vendedorNome)
-    })
-    return Array.from(m.entries()).map(([id, nome]) => ({ id, nome }))
-  }, [rows])
-
-  const regioes = useMemo(
-    () => Array.from(new Set(rows.map((r) => r.regiao).filter(Boolean))).sort(),
-    [rows],
-  )
-  const segmentos = useMemo(
-    () => Array.from(new Set(rows.map((r) => r.segmento).filter(Boolean))).sort(),
-    [rows],
-  )
-  const classificacoes = useMemo(
-    () => Array.from(new Set(rows.map((r) => r.classificacao).filter(Boolean))).sort(),
-    [rows],
-  )
+  const hasData = rows.length > 0
 
   return (
     <div className="min-h-dvh bg-[#F6F8FB] pb-16">
@@ -147,102 +98,7 @@ export default function PlanejamentoSop2027Page() {
         </div>
 
         {/* Navegação por abas */}
-        <TabNavigation tabs={TABS} activeTab={tab} onTabChange={setTab} />
-
-        {/* Filtros (grid) */}
-        {tab === 'grid' && (
-          <div className="bg-white rounded-xl border border-slate-200 shadow-xs p-3 flex flex-wrap items-center gap-2">
-            <div className="relative flex-1 min-w-[180px]">
-              <Search className="w-4 h-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
-              <Input
-                value={filters.busca}
-                onChange={(e) => setFilters((f) => ({ ...f, busca: e.target.value }))}
-                placeholder="Buscar cliente, código ou grupo econômico"
-                className="pl-8 h-9 rounded-lg"
-                aria-label="Buscar clientes"
-              />
-            </div>
-            <Select
-              value={filters.vendedorId}
-              onValueChange={(v) => setFilters((f) => ({ ...f, vendedorId: v }))}
-            >
-              <SelectTrigger className="w-[170px] h-9 rounded-lg">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="todos">Todos os vendedores</SelectItem>
-                {vendedores.map((v) => (
-                  <SelectItem key={v.id} value={v.id}>
-                    {v.nome}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Select
-              value={filters.regiao}
-              onValueChange={(v) => setFilters((f) => ({ ...f, regiao: v }))}
-            >
-              <SelectTrigger className="w-[140px] h-9 rounded-lg">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="todas">Todas as regiões</SelectItem>
-                {regioes.map((r) => (
-                  <SelectItem key={r} value={r}>
-                    {r}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Select
-              value={filters.segmento}
-              onValueChange={(v) => setFilters((f) => ({ ...f, segmento: v }))}
-            >
-              <SelectTrigger className="w-[150px] h-9 rounded-lg">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="todas">Todos os segmentos</SelectItem>
-                {segmentos.map((s) => (
-                  <SelectItem key={s} value={s}>
-                    {s}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Select
-              value={filters.classificacao}
-              onValueChange={(v) => setFilters((f) => ({ ...f, classificacao: v }))}
-            >
-              <SelectTrigger className="w-[160px] h-9 rounded-lg">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="todas">Todas as classificações</SelectItem>
-                {classificacoes.map((c) => (
-                  <SelectItem key={c} value={c}>
-                    {c}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Select
-              value={filters.statusAprovacao}
-              onValueChange={(v) => setFilters((f) => ({ ...f, statusAprovacao: v }))}
-            >
-              <SelectTrigger className="w-[160px] h-9 rounded-lg">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="todos">Todos os status</SelectItem>
-                <SelectItem value="PENDENTE">Pendente</SelectItem>
-                <SelectItem value="PROPOSTA_VENDEDOR">Proposta vendedor</SelectItem>
-                <SelectItem value="APROVADA">Aprovada</SelectItem>
-                <SelectItem value="REJEITADA">Rejeitada</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        )}
+        <TabNavigation tabs={TABS} activeTab={tab} onChange={setTab} />
 
         {loading && (
           <div className="space-y-3">
@@ -251,38 +107,49 @@ export default function PlanejamentoSop2027Page() {
           </div>
         )}
 
-        {!loading && tab === 'dashboard' && kpis && <SopDashboardPanel kpis={kpis} rows={rows} />}
+        {!loading && !hasData && (
+          <div className="p-10 rounded-2xl border border-dashed border-slate-300 bg-white text-center space-y-2">
+            <p className="text-sm font-semibold text-slate-700">
+              Nenhum dado SAP/CRM disponível para o planejamento 2027.
+            </p>
+            <p className="text-xs text-slate-500 max-w-xl mx-auto">
+              O módulo deriva a base histórica exclusivamente dos datasets SAP/QLIK já importados no
+              CRM. Importe a base de clientes e notas fiscais (Importação PE / Integração SAP) para
+              que as metas sejam calculadas — nenhum valor é gerado artificialmente.
+            </p>
+          </div>
+        )}
 
-        {!loading && tab === 'grid' && (
-          <SopGrid
+        {!loading && hasData && tab === 'dashboard' && kpis && (
+          <SopDashboardPanel kpis={kpis} rows={rows} />
+        )}
+
+        {!loading && hasData && tab === 'grid' && (
+          <Sop2027Grid
             rows={filteredRows}
+            allRows={rows}
+            filters={filters}
+            onFiltersChange={setFilters}
             userRole={userRole}
             userId={userId}
-            isVendedor={isVendedor}
-            onReload={load}
+            isLoading={loading}
+            onReload={() => void load()}
+            activeTab={tab}
+            onTabChange={setTab}
+            tabs={TABS}
           />
         )}
 
-        {!loading && tab === 'parametros' && (
-          <SopAdminParamsPanel
-            isAdmin={isAdmin}
-            weights={sop2027_service.getWeights()}
-            onSave={async (w) => {
-              await sop2027_service.saveWeights(w)
-              await load()
-            }}
-          />
-        )}
+        {!loading && hasData && tab === 'parametros' && <SopAdminParamsPanel isAdmin={isAdmin} />}
 
         {/* Trilha de auditoria acessível a gestores/admin (aba grid) */}
-        {!loading && tab === 'grid' && isAdmin && (
+        {!loading && hasData && tab === 'grid' && isAdmin && (
           <p className="text-[11px] text-slate-400 text-right">
             Toda edição e aprovação é registrada na coleção <code>sop_audit</code> (quem, quando, o
             que).
           </p>
         )}
       </div>
-      <SectionHeader title="" subtitle="" />
     </div>
   )
 }

@@ -40,6 +40,7 @@ import {
   AlertBlock,
   SEMANTIC_STYLES,
   type SemanticVariant,
+  type TabOption,
 } from '@/components/gestao-clientes/shared/GestaoClientesUiKit'
 import { sop2027Service } from '@/services/sop2027_service'
 import {
@@ -277,14 +278,17 @@ function SopMemoriaDialog({ row, onClose }: MemoriaDialogProps) {
             variant="info"
             icon={Calculator}
             title="Análise determinística (sem IA externa)"
-          >
-            Tendência: {fmtPct(analise.tendenciaPercentAnual)} a.a. · Regularidade:{' '}
-            {fmtPct(analise.regularidadePercent)} · Dependência de família:{' '}
-            {fmtPct(analise.dependenciaFamiliaPercent)}
-            {analise.familiaPrincipal ? ` (${analise.familiaPrincipal})` : ''}
-            {analise.produtosAbandonados.length > 0 &&
-              ` · ${analise.produtosAbandonados.length} produto(s) que o cliente deixou de comprar`}
-          </AlertBlock>
+            message={
+              <>
+                Tendência: {fmtPct(analise.tendenciaPercentAnual)} a.a. · Regularidade:{' '}
+                {fmtPct(analise.regularidadePercent)} · Dependência de família:{' '}
+                {fmtPct(analise.dependenciaFamiliaPercent)}
+                {analise.familiaPrincipal ? ` (${analise.familiaPrincipal})` : ''}
+                {analise.produtosAbandonados.length > 0 &&
+                  ` · ${analise.produtosAbandonados.length} produto(s) que o cliente deixou de comprar`}
+              </>
+            }
+          />
 
           {/* Memória de cálculo */}
           <div className="rounded-xl border border-slate-200 overflow-hidden">
@@ -348,9 +352,11 @@ function SopMemoriaDialog({ row, onClose }: MemoriaDialogProps) {
           </div>
 
           {row.justificativaGestor && (
-            <AlertBlock variant="warning" title="Justificativa do gestor">
-              {row.justificativaGestor}
-            </AlertBlock>
+            <AlertBlock
+              variant="warning"
+              title="Justificativa do gestor"
+              message={row.justificativaGestor}
+            />
           )}
         </div>
       </DialogContent>
@@ -457,10 +463,10 @@ function SopEditMetaDialog({ row, role, userId, onClose, onSaved }: EditDialogPr
             />
           </div>
           {!isGestor && (
-            <AlertBlock variant="info">
-              Sua proposta segue para aprovação do gestor. A meta sugerida pelo sistema permanece
-              preservada.
-            </AlertBlock>
+            <AlertBlock
+              variant="info"
+              message="Sua proposta segue para aprovação do gestor. A meta sugerida pelo sistema permanece preservada."
+            />
           )}
         </div>
         <DialogFooter>
@@ -536,7 +542,7 @@ export interface Sop2027GridProps {
   onReload: () => void
   activeTab: string
   onTabChange: (tab: string) => void
-  tabs: { id: string; label: string; icon?: React.ComponentType<{ className?: string }> }[]
+  tabs: TabOption[]
 }
 
 type SortKey =
