@@ -986,11 +986,13 @@ class Sop2027Service {
 
     const metasPendentes = rows.filter((r) => r.statusAprovacao === 'pendente').length
 
+    const capacidadeOperacionalTons = config.capacidadeOperacionalTons ?? 0
     return {
       realizado2025,
       fechamento2026,
       meta2027,
       crescimentoPrevistoPercent,
+      capacidadeOperacionalTons,
       potencialTotal,
       potencialCapturavel,
       participacaoMediaPonderada,
@@ -1012,7 +1014,7 @@ class Sop2027Service {
       volumeEmRiscoTons: sumBy((r) => (r.classificacao === 'Risco' ? (r.total2026 ?? 0) : 0)),
       metasPendentes,
       capacidadeDemandaPercent:
-        potencialTotal > 0 ? round2((meta2027 / potencialTotal) * 100) : null,
+        capacidadeOperacionalTons > 0 ? round2((meta2027 / capacidadeOperacionalTons) * 100) : null,
     }
   }
 
