@@ -36,11 +36,9 @@ import {
   KpiCard,
   StatusBadge,
   SectionHeader,
-  TabNavigation,
   AlertBlock,
   SEMANTIC_STYLES,
   type SemanticVariant,
-  type TabOption,
 } from '@/components/gestao-clientes/shared/GestaoClientesUiKit'
 import { sop2027Service } from '@/services/sop2027_service'
 import {
@@ -540,9 +538,6 @@ export interface Sop2027GridProps {
   userId: string
   isLoading: boolean
   onReload: () => void
-  activeTab: string
-  onTabChange: (tab: string) => void
-  tabs: TabOption[]
 }
 
 type SortKey =
@@ -561,9 +556,6 @@ export function Sop2027Grid({
   userId,
   isLoading,
   onReload,
-  activeTab,
-  onTabChange,
-  tabs,
 }: Sop2027GridProps) {
   const [expanded, setExpanded] = useState<string | null>(null)
   const [sortKey, setSortKey] = useState<SortKey>('total2026')
@@ -619,8 +611,6 @@ export function Sop2027Grid({
 
   return (
     <div className="space-y-4">
-      <TabNavigation tabs={tabs} activeTab={activeTab} onChange={onTabChange} />
-
       <Sop2027FilterBar
         filters={{ ...filters, _count: sorted.length }}
         onChange={onFiltersChange}
