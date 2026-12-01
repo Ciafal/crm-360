@@ -531,7 +531,9 @@ export function SopRepresentantePanel({
                           {fmtTon(v.volume)}
                         </TableCell>
                       ))}
-                      <TableCell className="text-right">{fmtTon(total.mediaHistoricaAnual)}</TableCell>
+                      <TableCell className="text-right">
+                        {fmtTon(total.mediaHistoricaAnual)}
+                      </TableCell>
                       <TableCell className="text-right">{fmtTon(total.metaSugerida)}</TableCell>
                       <TableCell className="text-right">
                         {fmtTon(total.aumentoPrevistoTons)}
@@ -653,7 +655,9 @@ function RepresentanteRow({
         <TableCell>
           <button
             type="button"
-            aria-label={aberto ? `Recolher ${linha.representanteNome}` : `Expandir ${linha.representanteNome}`}
+            aria-label={
+              aberto ? `Recolher ${linha.representanteNome}` : `Expandir ${linha.representanteNome}`
+            }
             aria-expanded={aberto}
             onClick={onToggle}
             className="p-1 rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#003A70]"
@@ -681,7 +685,9 @@ function RepresentanteRow({
             {fmtTon(v.volume)}
           </TableCell>
         ))}
-        <TableCell className="text-right text-slate-800">{fmtTon(linha.mediaHistoricaAnual)}</TableCell>
+        <TableCell className="text-right text-slate-800">
+          {fmtTon(linha.mediaHistoricaAnual)}
+        </TableCell>
         <TableCell className="text-right font-semibold text-slate-800">
           {fmtTon(linha.metaSugerida)}
         </TableCell>
@@ -714,14 +720,16 @@ function RepresentanteRow({
           const cd = c as SopGridRowDinamico
           const toneC = toneDoCliente(cd)
           return (
-            <TableRow key={`${linha.representanteId}::${c.clienteId}`} className={toneRowClass[toneC]}>
+            <TableRow
+              key={`${linha.representanteId}::${c.clienteId}`}
+              className={toneRowClass[toneC]}
+            >
               <TableCell />
               <TableCell className="pl-6 text-slate-700">
                 <span className="inline-block w-4 text-slate-300" aria-hidden="true">
                   └
                 </span>{' '}
-                {c.nomeCliente}{' '}
-                <span className="text-[10px] text-slate-400">{c.codigoSap}</span>
+                {c.nomeCliente} <span className="text-[10px] text-slate-400">{c.codigoSap}</span>
               </TableCell>
               <TableCell className="text-slate-400 text-xs">{c.regiao || '—'}</TableCell>
               <TableCell />
@@ -730,16 +738,10 @@ function RepresentanteRow({
                   {fmtTon(volumeDoAno(c, a))}
                 </TableCell>
               ))}
-              <TableCell
-                className="text-right text-xs text-slate-500"
-                title={cd.memoriaBase}
-              >
+              <TableCell className="text-right text-xs text-slate-500" title={cd.memoriaBase}>
                 {fmtTon(cd.mediaHistoricaAnual)}
               </TableCell>
-              <TableCell
-                className="text-right font-semibold text-slate-700"
-                title={cd.memoriaMeta}
-              >
+              <TableCell className="text-right font-semibold text-slate-700" title={cd.memoriaMeta}>
                 {fmtTon(cd.metaVigente)}
               </TableCell>
               <TableCell
