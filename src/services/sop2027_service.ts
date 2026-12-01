@@ -688,6 +688,7 @@ class Sop2027Service {
         representanteId: base.representanteId,
         representanteNome: base.representanteNome,
         regiao: base.regiao,
+        faturamentoAnualBRL: base.faturamentoAnualBRL,
         classificacao: analise.classificacao,
         classificacaoEditada: analise.classificacaoEditada,
         justificativaGestor: analise.justificativaGestor,
