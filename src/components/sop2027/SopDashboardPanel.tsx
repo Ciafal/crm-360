@@ -23,11 +23,15 @@ import {
 } from 'recharts'
 import { BarChart3, TrendingUp } from 'lucide-react'
 import type { SopDashboardKpis, SopGridRow } from '@/types/sop2027'
+import type { SopSelecaoPlanejamento } from '@/types/sop2027_dinamico'
+import { anosHistorico } from '@/services/sop2027_dinamico'
 import { cn } from '@/lib/utils'
 
 interface Props {
   kpis: SopDashboardKpis
   rows: SopGridRow[]
+  /** Seleção do cabeçalho — fonte dos rótulos dinâmicos (nenhum ano fixo). */
+  selecao: SopSelecaoPlanejamento
 }
 
 const fmtT = (v?: number | null) =>
@@ -66,30 +70,34 @@ function KpiBox({
   )
 }
 
-export function SopDashboardPanel({ kpis, rows }: Props) {
-  const [paretoMetric, setParetoMetric] = useState<'2026' | 'meta2027'>('2026')
+export function SopDashboardPanel({ kpis, rows, selecao }: Props) {
+  const [paretoMetric, setParetoMetric] = useState<'ultimo' | 'meta'>('ultimo')
+  const anoPenultimo = selecao.historicoFim - 1
+  const anoUltimo = selecao.historicoFim
 
   const evolucaoData = useMemo(
     () => [
-      { ano: '2025', volume: kpis.realizado2025 },
-      { ano: '2026 (fech.)', volume: kpis.fechamento2026 },
-      { ano: 'Meta 2027', volume: kpis.meta2027 },
+      { ano: String(anoPenultimo), volume: kpis.realizado2025 },
+      { ano: `${anoUltimo} (fech.)`, volume: kpis.fechamento2026 },
+      { ano: `Meta ${selecao.anoPlanejamento}`, volume: kpis.meta2027 },
     ],
-    [kpis],
+    [kpis, anoPenultimo, anoUltimo, selecao.anoPlanejamento],
   )
 
   const paretoData = useMemo(() => {
     const sorted = [...rows]
-      .filter((r) => (paretoMetric === '2026' ? (r.total2026 ?? 0) > 0 : (r.metaRealista ?? 0) > 0))
+      .filter((r) =>
+        paretoMetric === 'ultimo' ? (r.total2026 ?? 0) > 0 : (r.metaRealista ?? 0) > 0,
+      )
       .sort((a, b) =>
-        paretoMetric === '2026'
+        paretoMetric === 'ultimo'
           ? (b.total2026 ?? 0) - (a.total2026 ?? 0)
           : (b.metaRealista ?? 0) - (a.metaRealista ?? 0),
       )
       .slice(0, 12)
     return sorted.map((r) => ({
       cliente: r.nomeCliente.length > 14 ? `${r.nomeCliente.slice(0, 13)}…` : r.nomeCliente,
-      valor: paretoMetric === '2026' ? (r.total2026 ?? 0) : (r.metaRealista ?? 0),
+      valor: paretoMetric === 'ultimo' ? (r.total2026 ?? 0) : (r.metaRealista ?? 0),
     }))
   }, [rows, paretoMetric])
 
@@ -116,15 +124,19 @@ export function SopDashboardPanel({ kpis, rows }: Props) {
     <div className="space-y-4">
       {/* KPIs */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2.5">
-        <KpiBox label="Realizado 2025" value={fmtT(kpis.realizado2025)} />
+        <KpiBox label={`Realizado ${anoPenultimo}`} value={fmtT(kpis.realizado2025)} />
         <KpiBox
-          label="Fechamento 2026 (realizado + projetado)"
+          label={`Fechamento ${anoUltimo} (realizado + projetado)`}
           value={fmtT(kpis.fechamento2026)}
           tone="primary"
         />
-        <KpiBox label="Meta comercial 2027" value={fmtT(kpis.meta2027)} tone="primary" />
         <KpiBox
-          label="Crescimento previsto 2027 x 2026"
+          label={`Meta comercial ${selecao.anoPlanejamento}`}
+          value={fmtT(kpis.meta2027)}
+          tone="primary"
+        />
+        <KpiBox
+          label={`Crescimento previsto ${selecao.anoPlanejamento} × ${anoUltimo}`}
           value={fmtPct(kpis.crescimentoPrevistoPercent)}
           tone={(kpis.crescimentoPrevistoPercent ?? 0) >= 0 ? 'positive' : 'danger'}
         />
@@ -146,7 +158,7 @@ export function SopDashboardPanel({ kpis, rows }: Props) {
           tone="warning"
         />
         <KpiBox
-          label="Faturamento previsto 2027"
+          label={`Faturamento previsto ${selecao.anoPlanejamento}`}
           value={kpis.faturamentoPrevistoBRL.toLocaleString('pt-BR', {
             style: 'currency',
             currency: 'BRL',
@@ -154,7 +166,7 @@ export function SopDashboardPanel({ kpis, rows }: Props) {
           })}
         />
         <KpiBox
-          label="Margem prevista 2027"
+          label={`Margem prevista ${selecao.anoPlanejamento}`}
           value={kpis.margemPrevistaBRL.toLocaleString('pt-BR', {
             style: 'currency',
             currency: 'BRL',
@@ -164,7 +176,7 @@ export function SopDashboardPanel({ kpis, rows }: Props) {
         <KpiBox
           label="Demanda × capacidade"
           value={fmtPct(kpis.capacidadeDemandaPercent)}
-          sub="Meta 2027 sobre potencial total"
+          sub={`Meta ${selecao.anoPlanejamento} sobre potencial total`}
         />
         <KpiBox label="Volume mix/expansão" value={fmtT(kpis.volumeMixTons)} />
         <KpiBox label="Volume novos negócios" value={fmtT(kpis.volumeNovosNegociosTons)} />
@@ -174,7 +186,8 @@ export function SopDashboardPanel({ kpis, rows }: Props) {
       <Card className="border-slate-200">
         <CardHeader className="pb-1">
           <CardTitle className="text-sm font-semibold text-[#003A70] flex items-center gap-2">
-            <TrendingUp className="w-4 h-4" /> Evolução histórica 2023–2026 e Meta 2027
+            <TrendingUp className="w-4 h-4" /> Evolução histórica {anosHistorico(selecao).join('–')}{' '}
+            e Meta {selecao.anoPlanejamento}
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -201,14 +214,14 @@ export function SopDashboardPanel({ kpis, rows }: Props) {
             </CardTitle>
             <Tabs
               value={paretoMetric}
-              onValueChange={(v) => setParetoMetric(v as '2026' | 'meta2027')}
+              onValueChange={(v) => setParetoMetric(v as 'ultimo' | 'meta')}
             >
               <TabsList className="h-7">
-                <TabsTrigger value="2026" className="text-[11px] px-2 h-6">
-                  2026e
+                <TabsTrigger value="ultimo" className="text-[11px] px-2 h-6">
+                  {anoUltimo}e
                 </TabsTrigger>
-                <TabsTrigger value="meta2027" className="text-[11px] px-2 h-6">
-                  Meta 2027
+                <TabsTrigger value="meta" className="text-[11px] px-2 h-6">
+                  Meta {selecao.anoPlanejamento}
                 </TabsTrigger>
               </TabsList>
             </Tabs>
@@ -242,7 +255,8 @@ export function SopDashboardPanel({ kpis, rows }: Props) {
         <Card className="border-slate-200">
           <CardHeader className="pb-1">
             <CardTitle className="text-sm font-semibold text-[#003A70] flex items-center gap-2">
-              <TrendingUp className="w-4 h-4" /> Comparação dos 3 cenários de meta 2027
+              <TrendingUp className="w-4 h-4" /> Comparação dos 3 cenários de meta{' '}
+              {selecao.anoPlanejamento}
             </CardTitle>
           </CardHeader>
           <CardContent>

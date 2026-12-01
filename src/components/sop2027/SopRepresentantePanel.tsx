@@ -480,7 +480,7 @@ export function SopRepresentantePanel({
           ) : linhasRep.length === 0 ? (
             <EmptyState
               title="Nenhum representante encontrado"
-              message="Ajuste os filtros ou a seleção do cabeçalho para ver a consolidação."
+              description="Ajuste os filtros ou a seleção do cabeçalho para ver a consolidação."
             />
           ) : (
             <div className="overflow-x-auto">
