@@ -34,6 +34,8 @@ export interface Sop2027Config {
   /** Média ponderada do volume-base — pesos parametrizáveis (padrão 10/20/30/40). */
   pesosAnuais: { y2023: number; y2024: number; y2025: number; y2026: number }
   metodo: 'ponderado' | 'tendencia'
+  /** Capacidade operacional disponível (t) — base do indicador Demanda × Capacidade. */
+  capacidadeOperacionalTons?: number | null
   fatorCrescimentoOrganico: number // 1.03 = +3%
   fatorGanhoParticipacao: number // teto de ganho sobre o capturável (não multiplicador puro)
   fatorExpansaoMix: number // % sobre volume-base para Recuperação/Reativação
@@ -190,6 +192,8 @@ export interface SopGridRow {
   classificacaoEditada: boolean
   justificativaGestor: string | null
   volumesAnuais: SopBaseHistorica['volumesAnuais']
+  /** Faturamento histórico por exercício (R$) — fonte SAP/QLIK, mesmo período de volumesAnuais. */
+  faturamentoAnualBRL: SopBaseHistorica['faturamentoAnualBRL']
   projetado2026: number | null
   total2026: number | null
   tendenciaLabel: SopTendenciaLabel
@@ -227,6 +231,8 @@ export interface SopDashboardKpis {
   fechamento2026: number
   meta2027: number
   crescimentoPrevistoPercent: number | null
+  /** Capacidade operacional disponível (t) — base do indicador Demanda × Capacidade. */
+  capacidadeOperacionalTons: number
   potencialTotal: number
   potencialCapturavel: number
   participacaoMediaPonderada: number | null
