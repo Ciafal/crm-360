@@ -42,6 +42,7 @@ import { customerManagementService } from '@/services/customer_management_servic
 import type { CustomerManagementItem, ClassificationType } from '@/types/customer_management'
 import { toast } from 'sonner'
 import { createTask } from '@/services/tasks'
+import pb from '@/lib/pocketbase/client'
 
 export type CoberturaDrillDownKey =
   | 'cobertura-geral'
@@ -83,8 +84,9 @@ const CLASS_LABEL: Record<ClassificationType, string> = {
   EM_RISCO: 'Em Risco',
 }
 
-/** Seleciona os registros que compõem o indicador — MESMA lógica dos KPIs do serviço. */
-function selecionarClientes(
+/** Seleciona os registros que compõem o indicador — MESMA lógica dos KPIs do serviço.
+ * Exportada para que a página calcule o totalCard da MESMA fonte (conciliação card ↔ lista). */
+export function selecionarClientes(
   clientes: CustomerManagementItem[],
   drillKey: CoberturaDrillDownKey,
 ): CustomerManagementItem[] {
@@ -268,10 +270,16 @@ export function CoberturaDrillDownSheet({
     setCriandoTarefa(c.id)
     try {
       await createTask({
+        account_id: pb.authStore.record?.account_id,
+        user_id: pb.authStore.record?.id,
         title: `Contato com ${c.nomeFantasia || c.razaoSocial} — cobrir carteira`,
         description: `Tarefa originada do drill-down de "${titulo}" (Gestão de Clientes & Cobertura).\nCliente: ${c.razaoSocial} (SAP ${c.codigo})\nPróxima ação sugerida: ${c.proximaAcao || 'Recontato comercial dentro da janela de cobertura'}.`,
         status: 'pendente',
         priority: c.alertaCobertura === 'critico' ? 'alta' : 'media',
+        customer_id: c.id,
+        customer_name: c.razaoSocial,
+        source_type: 'RELACIONAMENTO',
+        source_id: c.id,
       })
       toast.success('Tarefa criada', {
         description: `${c.nomeFantasia || c.razaoSocial} — acompanhe em Tarefas.`,
@@ -313,15 +321,19 @@ export function CoberturaDrillDownSheet({
   }
 
   const handleRegistrarContato = (c: CustomerManagementItem) => {
-    customerManagementService.registerCommercialContact(
+    const atualizado = customerManagementService.registerCommercialContact(
       c.id,
       'Telefone',
       `Contato rápido registrado via drill-down de "${titulo}"`,
       c.proximaAcao || 'Reagendar follow-up conforme janela de cobertura',
     )
-    toast.success('Contato registrado', {
-      description: `${c.nomeFantasia || c.razaoSocial} agora está dentro da janela de cobertura.`,
-    })
+    if (atualizado) {
+      toast.success('Contato registrado', {
+        description: `${c.nomeFantasia || c.razaoSocial} agora está dentro da janela de cobertura.`,
+      })
+    } else {
+      toast.error('Cliente não encontrado na base de cobertura')
+    }
   }
 
   const totalBadge = registros.length

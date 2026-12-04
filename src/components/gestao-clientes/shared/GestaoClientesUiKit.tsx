@@ -124,7 +124,7 @@ export function KpiCard({
     >
       {/* Topo: Título + Ícone / Badge */}
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[11px] font-bold text-slate-600 uppercase tracking-wider truncate">
+        <span className="text-[11px] font-bold text-slate-600 uppercase tracking-normal line-clamp-2 leading-tight min-w-0">
           {title}
         </span>
         <div className="flex items-center gap-1.5 shrink-0">

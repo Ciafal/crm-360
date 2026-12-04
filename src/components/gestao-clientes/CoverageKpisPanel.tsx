@@ -11,14 +11,21 @@ import {
 } from 'lucide-react'
 import type { CoverageSummaryKpi } from '@/types/customer_management'
 import { KpiCard, ProgressBar } from './shared/GestaoClientesUiKit'
+import type { CoberturaDrillDownKey } from './CoberturaDrillDownSheet'
 
 interface CoverageKpisPanelProps {
   kpis: CoverageSummaryKpi
+  onCardClick?: (drillKey: CoberturaDrillDownKey) => void
   onSelectFilter?: (filterType: string) => void
   activeFilter?: string
 }
 
-export function CoverageKpisPanel({ kpis, onSelectFilter, activeFilter }: CoverageKpisPanelProps) {
+export function CoverageKpisPanel({
+  kpis,
+  onCardClick,
+  onSelectFilter,
+  activeFilter,
+}: CoverageKpisPanelProps) {
   // Regra semântica CIAFAL:
   // - Cobertura Geral: azul institucional (ou positivo se bateu meta)
   const isGeralMetaBatida = kpis.coberturaGeralPct >= kpis.metaCoberturaPct
@@ -43,7 +50,7 @@ export function CoverageKpisPanel({ kpis, onSelectFilter, activeFilter }: Covera
   return (
     <div className="space-y-3">
       {/* 1. CARDS PRINCIPAIS DA COBERTURA (Padronizados com KpiCard CIAFAL) */}
-      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
         {/* Card 1: Cobertura Geral */}
         <KpiCard
           title="Cobertura Geral"
@@ -61,7 +68,10 @@ export function CoverageKpisPanel({ kpis, onSelectFilter, activeFilter }: Covera
             </div>
           }
           active={activeFilter === 'todos'}
-          onClick={() => onSelectFilter?.('todos')}
+          onClick={() => {
+            onCardClick?.('cobertura-geral')
+            onSelectFilter?.('todos')
+          }}
         />
 
         {/* Card 2: Sem Cobertura (Diretriz 2: Vermelho corporativo discreto, nunca neon/rosa) */}
@@ -84,7 +94,10 @@ export function CoverageKpisPanel({ kpis, onSelectFilter, activeFilter }: Covera
             </div>
           }
           active={activeFilter === 'descobertos'}
-          onClick={() => onSelectFilter?.('descobertos')}
+          onClick={() => {
+            onCardClick?.('sem-cobertura')
+            onSelectFilter?.('descobertos')
+          }}
         />
 
         {/* Card 3: Estratégicos (Diretriz 3: Azul institucional, sem roxo) */}
@@ -101,7 +114,10 @@ export function CoverageKpisPanel({ kpis, onSelectFilter, activeFilter }: Covera
             <span className="text-[10px] text-slate-500">Frequência quinzenal prioritária</span>
           }
           active={activeFilter === 'estrategicos'}
-          onClick={() => onSelectFilter?.('estrategicos')}
+          onClick={() => {
+            onCardClick?.('estrategicos')
+            onSelectFilter?.('estrategicos')
+          }}
         />
 
         {/* Card 4: Clientes A (Diretriz 3: Azul institucional / Positivo se dentro da meta) */}
@@ -118,7 +134,10 @@ export function CoverageKpisPanel({ kpis, onSelectFilter, activeFilter }: Covera
             <span className="text-[10px] text-slate-500">Meta de relacionamento mensal</span>
           }
           active={activeFilter === 'clientes_a'}
-          onClick={() => onSelectFilter?.('clientes_a')}
+          onClick={() => {
+            onCardClick?.('clientes-ativos')
+            onSelectFilter?.('clientes_a')
+          }}
         />
 
         {/* Card 5: Em Risco (Diretriz 3: Âmbar corporativo discreto de atenção, sem laranja berrante) */}
@@ -135,7 +154,10 @@ export function CoverageKpisPanel({ kpis, onSelectFilter, activeFilter }: Covera
             <span className="text-[10px] text-amber-800 font-medium">Alerta de retenção ativa</span>
           }
           active={activeFilter === 'em_risco'}
-          onClick={() => onSelectFilter?.('em_risco')}
+          onClick={() => {
+            onCardClick?.('em-risco')
+            onSelectFilter?.('em_risco')
+          }}
         />
 
         {/* Card 6: Prospects (Diretriz 3: Azul CIAFAL institucional, sem ciano decorativo) */}
@@ -150,7 +172,10 @@ export function CoverageKpisPanel({ kpis, onSelectFilter, activeFilter }: Covera
           badgeLabel="20 dias"
           footerInfo={<span className="text-[10px] text-slate-500">Prospecção e qualificação</span>}
           active={activeFilter === 'prospects'}
-          onClick={() => onSelectFilter?.('prospects')}
+          onClick={() => {
+            onCardClick?.('prospects')
+            onSelectFilter?.('prospects')
+          }}
         />
       </div>
 

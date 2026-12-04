@@ -50,6 +50,11 @@ import { ClientGeoMapPanel } from '@/components/gestao-clientes/ClientGeoMapPane
 import { EspeculacoesPanel } from '@/components/gestao-clientes/EspeculacoesPanel'
 import { CatalogManagementPanel } from '@/components/gestao-clientes/CatalogManagementPanel'
 import { Client360ExecutiveModal } from '@/components/gestao-clientes/Client360ExecutiveModal'
+import {
+  CoberturaDrillDownSheet,
+  selecionarClientes,
+  type CoberturaDrillDownKey,
+} from '@/components/gestao-clientes/CoberturaDrillDownSheet'
 
 // Novos Componentes da Jornada Comercial Única CRM 360º
 import { CadastroLeadModal } from '@/components/gestao-clientes/CadastroLeadModal'
@@ -64,6 +69,16 @@ import { CrmParty360FichaModal } from '@/components/gestao-clientes/CrmParty360F
 import { TransferenciaCarteiraModal } from '@/components/gestao-clientes/TransferenciaCarteiraModal'
 import { ReativarOportunidadeModal } from '@/components/gestao-clientes/ReativarOportunidadeModal'
 import { RecorrenciaComprasModule } from '@/components/recorrencia/RecorrenciaComprasModule'
+
+/** Meta dos 6 cards de cobertura: drillKey (que o sheet entende) + título exibido. */
+const DRILLDOWN_META: Record<string, { key: CoberturaDrillDownKey; titulo: string }> = {
+  todos: { key: 'cobertura-geral', titulo: 'Cobertura da Carteira — Todos os Clientes' },
+  descobertos: { key: 'sem-cobertura', titulo: 'Clientes Sem Cobertura' },
+  estrategicos: { key: 'estrategicos', titulo: 'Clientes Estratégicos' },
+  clientes_a: { key: 'clientes-ativos', titulo: 'Clientes Ativos' },
+  em_risco: { key: 'em-risco', titulo: 'Clientes em Risco' },
+  prospects: { key: 'prospects', titulo: 'Prospects em Acompanhamento' },
+}
 
 export default function GestaoClientesPage() {
   const navigate = useNavigate()
@@ -137,6 +152,28 @@ export default function GestaoClientesPage() {
       taxaConversao: leads > 0 ? Math.round((clientesSap / total) * 100) : 0,
     }
   }, [parties])
+
+  // Drill-down dos cards de Cobertura (mesma base do customerManagementService — conciliação card ↔ lista)
+  const [drillDown, setDrillDown] = useState<{
+    key: CoberturaDrillDownKey
+    titulo: string
+    totalCard: number
+  } | null>(null)
+
+  const clientesCobertura = useMemo(() => customerManagementService.getCustomers(), [])
+  const coverageKpis = useMemo(
+    () => customerManagementService.calculateCoverageKpis(clientesCobertura),
+    [clientesCobertura],
+  )
+
+  const handleOpenDrillDown = (key: CoberturaDrillDownKey, titulo: string) => {
+    setDrillDown({
+      key,
+      titulo,
+      // totalCard vem da MESMA função de seleção que o sheet usa — conciliação garantida
+      totalCard: selecionarClientes(clientesCobertura, key).length,
+    })
+  }
 
   // Abertura Universal da Ficha 360º (Regra 31: Busca por cliente, CNPJ, SAP, CRM ID abre a mesma ficha)
   const handleOpenParty360 = (partyIdOrCrmId: string) => {
@@ -380,9 +417,11 @@ export default function GestaoClientesPage() {
           {/* SEÇÃO 1: VISÃO GERAL & COBERTURA */}
           <TabsContent value="visao-geral" className="space-y-4">
             <CoverageKpisPanel
-              kpis={customerManagementService.calculateCoverageKpis(
-                customerManagementService.getCustomers(),
-              )}
+              kpis={coverageKpis}
+              onCardClick={(drillKey) => {
+                const meta = DRILLDOWN_META[drillKey]
+                if (meta) handleOpenDrillDown(drillKey, meta.titulo)
+              }}
             />
 
             {/* Painel do Funil Real de Aquisição (Regra 25) */}
@@ -612,6 +651,20 @@ export default function GestaoClientesPage() {
           onContactRegistered={loadParties}
         />
       )}
+
+      {/* Drill-down dos Cards de Cobertura (mesma fonte de dados dos KPIs) */}
+      <CoberturaDrillDownSheet
+        open={!!drillDown}
+        onOpenChange={(o) => {
+          if (!o) setDrillDown(null)
+        }}
+        drillKey={drillDown?.key ?? 'cobertura-geral'}
+        titulo={drillDown?.titulo ?? ''}
+        totalCard={drillDown?.totalCard ?? 0}
+        clientes={clientesCobertura}
+        onOpenCliente360={handleOpenParty360}
+        onOpenNovaCotacao={handleOpenNovaCotacao}
+      />
     </div>
   )
 }
