@@ -32,7 +32,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 
 // Modelos e Serviços Unificados CRM Party 360º
@@ -69,6 +69,9 @@ import { CrmParty360FichaModal } from '@/components/gestao-clientes/CrmParty360F
 import { TransferenciaCarteiraModal } from '@/components/gestao-clientes/TransferenciaCarteiraModal'
 import { ReativarOportunidadeModal } from '@/components/gestao-clientes/ReativarOportunidadeModal'
 import { RecorrenciaComprasModule } from '@/components/recorrencia/RecorrenciaComprasModule'
+import { NovaOportunidadeModal } from '@/components/crm/NovaOportunidadeModal'
+import { mockClientes } from '@/data/mockCommercialData'
+import type { ClienteCarteira } from '@/data/mockCommercialData'
 
 /** Meta dos 6 cards de cobertura: drillKey (que o sheet entende) + título exibido. */
 const DRILLDOWN_META: Record<string, { key: CoberturaDrillDownKey; titulo: string }> = {
@@ -82,6 +85,11 @@ const DRILLDOWN_META: Record<string, { key: CoberturaDrillDownKey; titulo: strin
 
 export default function GestaoClientesPage() {
   const navigate = useNavigate()
+  const location = useLocation()
+
+  // Criação de oportunidade no CRM a partir do drill-down (cliente pré-selecionado)
+  const [novaOportunidadeOpen, setNovaOportunidadeOpen] = useState(false)
+  const [selectedClienteForOpp, setSelectedClienteForOpp] = useState<ClienteCarteira | null>(null)
 
   // 1. Estados Centrais do CRM Party Master
   const [parties, setParties] = useState<CrmPartyMaster[]>([])
@@ -197,7 +205,27 @@ export default function GestaoClientesPage() {
     }
   }
 
-  // Abertura Direta de Nova Cotação (Regra 24: CTA que pré-preenche cliente)
+  // Consome o state enviado pelo CoberturaDrillDownSheet (Criar oportunidade) e abre o modal do CRM
+  useEffect(() => {
+    const st = (location.state ?? {}) as { novaOportunidadeCliente?: { id: string } } | null
+    const clienteRef = st?.novaOportunidadeCliente
+    if (clienteRef?.id) {
+      // Resolve o cliente COMPLETO na base do CRM (mesma fonte do NovaOportunidadeModal)
+      const completo =
+        mockClientes.find((c) => c.id === clienteRef.id) ||
+        mockClientes.find((c) => c.sapCode === clienteRef.id)
+      if (completo) {
+        setSelectedClienteForOpp(completo)
+        setNovaOportunidadeOpen(true)
+      } else {
+        toast.error('Cliente não encontrado na base do CRM para criar oportunidade')
+      }
+      // Limpa o state para evitar reabertura ao navegar de volta
+      navigate(location.pathname + location.search, { replace: true, state: null })
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   const handleOpenNovaCotacao = (party: CrmPartyMaster) => {
     navigate('/cotacoes/nova', {
       state: {
@@ -663,7 +691,19 @@ export default function GestaoClientesPage() {
         totalCard={drillDown?.totalCard ?? 0}
         clientes={clientesCobertura}
         onOpenCliente360={handleOpenParty360}
-        onOpenNovaCotacao={handleOpenNovaCotacao}
+      />
+
+      {/* Modal Nova Oportunidade do CRM, pré-preenchido a partir do drill-down */}
+      <NovaOportunidadeModal
+        open={novaOportunidadeOpen}
+        onOpenChange={setNovaOportunidadeOpen}
+        initialCliente={selectedClienteForOpp}
+        onSuccess={() => {
+          setNovaOportunidadeOpen(false)
+          toast.success('Oportunidade criada', {
+            description: 'Acompanhe no Funil de Vendas do CRM.',
+          })
+        }}
       />
     </div>
   )
