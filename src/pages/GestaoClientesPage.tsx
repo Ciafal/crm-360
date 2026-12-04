@@ -69,6 +69,7 @@ import { CrmParty360FichaModal } from '@/components/gestao-clientes/CrmParty360F
 import { TransferenciaCarteiraModal } from '@/components/gestao-clientes/TransferenciaCarteiraModal'
 import { ReativarOportunidadeModal } from '@/components/gestao-clientes/ReativarOportunidadeModal'
 import { RecorrenciaComprasModule } from '@/components/recorrencia/RecorrenciaComprasModule'
+import { MetasSopPanel } from '@/components/gestao-clientes/MetasSopPanel'
 import { NovaOportunidadeModal } from '@/components/crm/NovaOportunidadeModal'
 import { mockClientes } from '@/data/mockCommercialData'
 import type { ClienteCarteira } from '@/data/mockCommercialData'
@@ -394,6 +395,12 @@ export default function GestaoClientesPage() {
               Visão Geral & Cobertura
             </TabsTrigger>
             <TabsTrigger
+              value="metas-sop"
+              className="text-xs font-semibold px-3.5 py-1.5 rounded-lg data-[state=active]:bg-[#003A70] data-[state=active]:text-white data-[state=active]:font-bold data-[state=active]:shadow-2xs transition-colors select-none text-slate-700"
+            >
+              Metas S&OP — Previsto x Realizado
+            </TabsTrigger>
+            <TabsTrigger
               value="quem-contatar"
               className="text-xs font-semibold px-3.5 py-1.5 rounded-lg data-[state=active]:bg-[#003A70] data-[state=active]:text-white data-[state=active]:font-bold data-[state=active]:shadow-2xs transition-colors select-none text-slate-700"
             >
@@ -477,6 +484,11 @@ export default function GestaoClientesPage() {
                 onUpdateList={() => {}}
               />
             </div>
+          </TabsContent>
+
+          {/* SEÇÃO 1b: METAS S&OP — PREVISTO X REALIZADO */}
+          <TabsContent value="metas-sop" className="space-y-4">
+            <MetasSopPanel />
           </TabsContent>
 
           {/* SEÇÃO 2: QUEM DEVO CONTATAR HOJE? */}
