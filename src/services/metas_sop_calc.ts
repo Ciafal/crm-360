@@ -149,6 +149,8 @@ export interface MetasSopClienteInput {
   /** Contexto de andamento — null quando o período não está em curso. */
   diasUteisTotais: number | null
   diasUteisTranscorridos: number | null
+  /** Mês de referência do período (1–12) — separa carteira prevista dentro/fora dele. */
+  mesReferencia?: number
 }
 
 /** Pedido em carteira — saldo não faturado de um pedido SAP aberto. */
@@ -179,10 +181,11 @@ export function calcularIndicadoresCliente(input: MetasSopClienteInput): MetasSo
   let atrasada = 0
   let temCarteira = false
   for (const p of input.carteira ?? []) {
+    const mesRef = input.mesReferencia
     if (!p || !isFinite(p.saldo) || p.saldo <= 0) continue
     temCarteira = true
     saldoTotal += p.saldo
-    if (p.mesPrevisaoFaturamento === input.mesReferencia) previstoPeriodo += p.saldo
+    if (mesRef !== undefined && p.mesPrevisaoFaturamento === mesRef) previstoPeriodo += p.saldo
     else previstoFuturo += p.saldo
     if (p.atrasado) atrasada += p.saldo
   }
@@ -259,6 +262,25 @@ export function calcularStatusMeta(
   if (atrasada > 0 && cob < 80) return 'NECESSITA_ACAO_OPERACIONAL'
   if (cob >= 70) return 'NECESSITA_ACAO_COMERCIAL'
   return 'CRITICO'
+}
+
+/** Projeção = realizado + carteira prevista do período (+ futura, na visão anual). */
+export function calcularProjecao(
+  realizado: number | null,
+  carteiraPrevistaPeriodo: number | null,
+  carteiraPrevistaFutura?: number | null,
+  visao: MetasSopVisao = 'mensal',
+): number | null {
+  const r = realizado ?? 0
+  if (!isFinite(r)) return null
+  const p = carteiraPrevistaPeriodo ?? 0
+  if (!isFinite(p)) return null
+  if (visao === 'anual') {
+    const f = carteiraPrevistaFutura ?? 0
+    if (!isFinite(f)) return null
+    return round1(r + p + f)
+  }
+  return round1(r + p)
 }
 
 // ---------------------------------------------------------------------------
