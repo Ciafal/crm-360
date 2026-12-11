@@ -2,36 +2,49 @@
 // Serviço da aba "Metas S&OP — Previsto x Realizado" (Gestão de Clientes — CRM 360º CIAFAL).
 //
 // FONTES (reuso — nenhuma base de planejamento nova é criada):
-//   • Metas oficiais S&OP: sop2027Service.getGrid() (coleções/metoverrides criados nas
-//     versões 0.0.95/0.0.98) — metaAprovada quando existir, senão metaVendedor, senão
-//     metaIA (metaRealista da IA). Ano = exercício de planejamento vigente.
-//   • Faturamento realizado (SAP/QLIK): mockNFsCliente — MESMA fonte de verdade do
-//     S&OP 2027 (statusEntrega 'Entregue'/'Faturada').
-//   • Pedidos em carteira (saldo não faturado): fontes de integração atuais.
-//     Quando a fonte não está disponível, `fonteCarteira` fica 'indisponivel' e a
-//     tabela exibe explicitamente "Integração pendente — dados indisponíveis".
+//   • Metas oficiais S&OP: sop2027Service.getGrid() (coleções/metoverrides já existentes) —
+//     metaAprovada quando existir, senão metaVendedor, senão metaIA (metaRealista da IA).
+//     A meta do planejamento é ANUAL e é distribuída ÷12 por mês (regra oficial do S&OP).
+//   • Faturamento realizado (SAP/QLIK): mockNFsCliente — MESMA fonte de verdade do S&OP 2027
+//     (statusEntrega 'Entregue'/'Faturada').
+//   • Pedidos em carteira (saldo não faturado): a integração disponível expõe somente
+//     documentos JÁ faturados — enquanto pedidos abertos não chegarem, fonteCarteira fica
+//     indisponível e a UI exibe "Integração pendente — dados indisponíveis".
 //     Nenhum valor é inventado.
 //
-// RBAC: representante (VENDEDOR) vê somente a própria carteira — o serviço de metas
-// S&OP já filtra por userRole/userId.
+// RBAC: representante (VENDEDOR / REPRESENTANTE_EXTERNO) vê somente a própria carteira —
+// o serviço de metas S&OP 2027 já filtra por userRole/userId.
 
 import { sop2027Service } from './sop2027_service'
 import { mockClientes, mockNFsCliente } from '@/data/mockCommercialData'
 import type { SopGridRow } from '@/types/sop2027'
 import {
   calcularIndicadoresCliente,
+  calcularProjecao,
   calcularStatusMeta,
   diasUteisNoMes,
   diasUteisTranscorridosNoMes,
   montarLinhaAnual,
   METAS_SOP_STATUS_INFO,
+  round1,
   type MetasSopCarteiraPedido,
   type MetasSopIndicadores,
   type MetasSopStatus,
   type MetasSopUnidade,
   type MetasSopVisao,
-  round1,
 } from './metas_sop_calc'
+
+// Reexporta os tipos da camada de cálculo — a UI importa daqui (fonte única de tipos).
+export type {
+  MetasSopCarteiraPedido,
+  MetasSopClienteInput,
+  MetasSopIndicadores,
+  MetasSopStatus,
+  MetasSopStatusInfo,
+  MetasSopUnidade,
+  MetasSopVisao,
+} from './metas_sop_calc'
+export { METAS_SOP_STATUS_INFO, METAS_SOP_UNIDADES_LABELS } from './metas_sop_calc'
 
 export const METAS_SOP_UNIDADES: { value: MetasSopUnidade; label: string }[] = [
   { value: 't', label: 'Toneladas (t)' },
@@ -66,12 +79,20 @@ export interface MetasSopAnoLinha {
   unidade: MetasSopUnidade
   fonteRealizadoDisponivel: boolean
   fonteCarteiraDisponivel: boolean
+  classificacao: string | null
+  /** Meta S&OP do mês (1–12) — meta anual ÷ 12; null quando o cliente não tem meta. */
   metaMensal: Array<number | null>
+  /** Realizado por mês (1–12) — null = mês sem faturamento (futuro: sempre null). */
   realizadoMensal: Array<number | null>
+  /** Carteira prevista para faturar no mês (saldo não faturado) — null quando indisponível. */
   carteiraPrevistaMensal: Array<number | null>
+  /** true quando o mês é futuro (nunca há faturamento simulado). */
+  mesFuturo: Array<boolean>
   metaAnual: number | null
   realizadoAcumulado: number | null
   atingimentoAcumuladoPercent: number | null
+  /** Carteira prevista ainda pendente de faturamento no restante do ano. */
+  carteiraPrevistaAcumulada: number | null
   gapAnualParaMeta: number | null
   gapComercialAnual: number | null
   /** Projeção = realizado acumulado + carteira prevista restante (null quando indisponível). */
@@ -85,8 +106,10 @@ export interface MetasSopAnoLinha {
 export interface MetasSopResultado {
   /** Uma linha por cliente com meta no ano (visão mensal do mês selecionado). */
   mensal: MetasSopClienteRow[]
-  /** Uma linha por cliente com meta no ano (visão anual matricial). */
+  /** Uma linha por cliente com meta no ano (visão anual matricial Jan–Dez). */
   anual: MetasSopAnoLinha[]
+  /** Lista única de representantes presentes no resultado (filtro da aba). */
+  representantes: string[]
   ano: number
   unidade: MetasSopUnidade
   /** true quando as metas oficiais S&OP não puderam ser carregadas. */
@@ -118,18 +141,26 @@ function metaOficial(grid: SopGridRow): number | null {
  * documentos JÁ faturados (statusEntrega Entregue/Faturada) — pedidos ABERTOS
  * com saldo não faturado e previsão de faturamento não estão expostos pela
  * integração disponível neste ambiente. Enquanto isso, fonteCarteira fica
- * 'indisponivel' (a UI mostra o aviso explícito, sem inventar dados).
+ * indisponível (a UI mostra o aviso explícito, sem inventar dados).
  * Quando a integração de pedidos abertos for ligada, populamos
  * MetasSopCarteiraPedido[] aqui — os cálculos da camada central já suportam.
  */
 function carregarCarteiraCliente(
   _clienteId: string,
   _mes: number,
-): {
-  disponivel: boolean
-  pedidos: MetasSopCarteiraPedido[]
-} {
+): { disponivel: boolean; pedidos: MetasSopCarteiraPedido[] } {
   return { disponivel: false, pedidos: [] }
+}
+
+/** Distribui a meta anual em 12 parcelas mensais (÷12), ajustando o resíduo em dezembro. */
+function distribuirMetaMensal(metaAnual: number | null): Array<number | null> {
+  if (metaAnual === null || !isFinite(metaAnual) || metaAnual <= 0) return Array(12).fill(null)
+  const parcela = metaAnual / 12
+  const serie: number[] = []
+  for (let m = 0; m < 12; m++) {
+    serie.push(m < 11 ? parcela : metaAnual - parcela * 11)
+  }
+  return serie
 }
 
 /** Calcula a visão completa (mensal + anual) para o ano/mês/unidade selecionados. */
@@ -190,33 +221,35 @@ export async function calcularMetasSop(params: {
     fonteRealizadoOk.set(c.id, temDado || nfs.length > 0)
   }
 
-  // 3. Conversão meta t → R$ (quando unidade = R$).
+  // 3. Conversão meta t → R$ (quando unidade = R$). Sem preço médio → sem valor em R$.
   const converter = (v: number | null): number | null => {
     if (v === null) return null
     if (unidade === 't') return round1(v)
-    if (precoMedioTon === null) return null // sem preço médio → sem valor em R$
+    if (precoMedioTon === null) return null
     return round1(v * precoMedioTon)
   }
 
   const mensal: MetasSopClienteRow[] = []
   const anual: MetasSopAnoLinha[] = []
-  // Meses FUTUROS do ano corrente (ou anos futuros) — nunca faturamento simulado.
-  const mesFuturo =
-    hoje.getFullYear() === ano ? mes > hoje.getMonth() + 1 : ano > hoje.getFullYear() ? true : false
+  const representantes = new Set<string>()
 
-  const duTotais = diasUteisNoMes(ano, mes)
-  const duTranscorridos = mesFuturo ? 0 : diasUteisTranscorridosNoMes(ano, mes, hoje)
+  // Meses FUTUROS do ano corrente (ou anos futuros) — nunca faturamento simulado.
+  const anoFuturo = ano > hoje.getFullYear()
+  const mesFuturoSelecionado = hoje.getFullYear() === ano ? mes > hoje.getMonth() + 1 : anoFuturo
   const mesPassado =
     hoje.getFullYear() > ano || (hoje.getFullYear() === ano && mes < hoje.getMonth() + 1)
-  const emCurso = mesPassado
-    ? true
-    : mesFuturo
-      ? false
-      : hoje.getFullYear() === ano && mes === hoje.getMonth() + 1
+
+  const duTotais = diasUteisNoMes(ano, mes)
+  const duTranscorridos = mesFuturoSelecionado ? 0 : diasUteisTranscorridosNoMes(ano, mes, hoje)
+  const emCurso = !mesPassado && !mesFuturoSelecionado && hoje.getFullYear() === ano
+
+  // Mês corrente em 1–12 (para separar carteira/projeção do restante do ano).
+  const mesCorrente = hoje.getFullYear() === ano ? hoje.getMonth() + 1 : anoFuturo ? 0 : 13
 
   for (const g of grid) {
     const metaAnoTons = metaOficial(g)
-    // Realizado do mês / do ano, já na unidade ativa.
+    if (g.representanteNome) representantes.add(g.representanteNome)
+
     const serieRealizado = realizadoPorMes.get(g.clienteId) ?? Array(12).fill(null)
     const realizadoMes = serieRealizado[mes - 1] ?? null
     const fonteRealizadoOkCliente = fonteRealizadoOk.get(g.clienteId) ?? false
@@ -225,8 +258,10 @@ export async function calcularMetasSop(params: {
       mes,
     )
 
-    // Meta mensal = rateio do exercício (meta anual ÷ 12) — o planejamento S&OP é anual.
-    const metaMes = converter(metaAnoTons !== null ? metaAnoTons / 12 : null)
+    // Meta mensal = meta anual oficial ÷ 12 (regra oficial do S&OP).
+    const metaSerieTons = distribuirMetaMensal(metaAnoTons)
+    const metaMes = converter(metaSerieTons[mes - 1] ?? null)
+
     const ind = calcularIndicadoresCliente({
       clienteId: g.clienteId,
       codigoSap: g.codigoSap,
@@ -238,6 +273,7 @@ export async function calcularMetasSop(params: {
       carteira,
       diasUteisTotais: duTotais,
       diasUteisTranscorridos: emCurso ? duTranscorridos : duTotais,
+      mesReferencia: mes,
     })
 
     const status = calcularStatusMeta(ind, {
@@ -264,49 +300,87 @@ export async function calcularMetasSop(params: {
       statusTone: statusInfo.tone,
     })
 
-    // ---- linha anual (12 meses + total) ----
-    const meses = [] as {
-      meta: number | null
-      realizado: number | null
-      carteiraPrevista: number | null
-    }[]
-    for (let m = 1; m <= 12; m++) {
-      meses.push({
-        meta: converter(metaAnoTons),
-        realizado: serieRealizado[m - 1],
-        carteiraPrevista: null, // carteira detalhada por mês chega com a integração de pedidos abertos
-      })
+    // ---- linha anual (12 meses + totais) ----
+    const metaMensalConvertida = metaSerieTons.map((v) => converter(v))
+    const realizadoMensal = serieRealizado
+    const carteiraPrevistaMensal: Array<number | null> = Array(12).fill(
+      fonteCarteiraOk ? null : null,
+    ) // detalhamento por mês chega com a integração de pedidos abertos
+    const mesFuturoFlag = metaSerieTons.map((_, i) => {
+      if (anoFuturo) return true
+      if (hoje.getFullYear() !== ano) return false
+      return i + 1 > hoje.getMonth() + 1
+    })
+
+    const base = {
+      clienteId: g.clienteId,
+      codigoSap: g.codigoSap,
+      nomeCliente: g.nomeCliente,
+      representanteNome: g.representanteNome,
+      vendedorId: g.vendedorId,
     }
-    const linha = montarLinhaAnual(
-      {
-        clienteId: g.clienteId,
-        codigoSap: g.codigoSap,
-        nomeCliente: g.nomeCliente,
-        representanteNome: g.representanteNome,
-        vendedorId: g.vendedorId,
-      },
-      meses,
-    )
-    const coberturaAnual = (linha.realizadoAcumulado ?? 0) + 0 // carteira prevista integra quando disponível
+    const meses = metaMensalConvertida.map((meta, i) => ({
+      meta,
+      realizado: mesFuturoFlag[i] ? null : (realizadoMensal[i] ?? null),
+      carteiraPrevista: carteiraPrevistaMensal[i],
+    }))
+    const linha = montarLinhaAnual(base, meses)
+
+    // Carteira prevista restante no ano (meses >= corrente) — hoje indisponível (null).
+    const carteiraRestante =
+      fonteCarteiraOk && carteiraPrevistaMensal.some((v) => v !== null)
+        ? round1(
+            carteiraPrevistaMensal.reduce<number>(
+              (acc, v, i) => acc + (v !== null && i + 1 >= mesCorrente ? v : 0),
+              0,
+            ),
+          )
+        : null
+
+    const coberturaAnual = (linha.realizadoAcumulado ?? 0) + (carteiraRestante ?? 0)
     const gapComercialAnual =
       linha.metaAnual !== null ? Math.max(linha.metaAnual - coberturaAnual, 0) : null
+
+    // Status anual: avalia o acumulado do ano (em curso quando é o ano corrente).
+    const indAnual = calcularIndicadoresCliente({
+      ...base,
+      meta: linha.metaAnual,
+      realizado: linha.realizadoAcumulado,
+      carteira: [],
+      diasUteisTotais: null,
+      diasUteisTranscorridos: null,
+      mesReferencia: undefined,
+    })
+    const statusAnual = calcularStatusMeta(indAnual, {
+      periodoEmCurso: hoje.getFullYear() === ano,
+      temDadoRealizado: (linha.realizadoAcumulado ?? 0) > 0,
+      temMeta: (linha.metaAnual ?? 0) > 0,
+    })
+    const statusAnualInfo = METAS_SOP_STATUS_INFO[statusAnual]
 
     anual.push({
       ...linha,
       unidade,
       fonteRealizadoDisponivel: fonteRealizadoOkCliente,
       fonteCarteiraDisponivel: fonteCarteiraOk,
+      classificacao: g.classificacao ?? null,
+      mesFuturo: mesFuturoFlag,
+      carteiraPrevistaAcumulada: carteiraRestante,
       gapComercialAnual: gapComercialAnual !== null ? round1(gapComercialAnual) : null,
-      projecaoAnual:
-        linha.realizadoAcumulado !== null
-          ? round1(linha.realizadoAcumulado + (fonteCarteiraOk ? 0 : 0))
-          : null,
-      status,
-      statusLabel: statusInfo.label,
-      statusTone: statusInfo.tone,
+      projecaoAnual: calcularProjecao(linha.realizadoAcumulado, carteiraRestante, null, 'mensal'),
+      status: statusAnual,
+      statusLabel: statusAnualInfo.label,
+      statusTone: statusAnualInfo.tone,
       ano,
     })
   }
 
-  return { mensal, anual, ano, unidade, metasIndisponiveis }
+  return {
+    mensal,
+    anual,
+    representantes: Array.from(representantes).sort((a, b) => a.localeCompare(b, 'pt-BR')),
+    ano,
+    unidade,
+    metasIndisponiveis,
+  }
 }

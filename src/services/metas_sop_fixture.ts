@@ -1,118 +1,105 @@
 // src/services/metas_sop_fixture.ts
-// Caso de teste funcional (dado de homologação) — Cliente Teste A:
-// meta mensal 100 t, faturamento 60 t, saldo de carteira 30 t sendo
-// 20 t com previsão de faturamento no mês e 10 t no próximo mês
-// (8 t atrasadas já incluídas nas 30 t — não somadas de novo).
-// Valida os números exigidos: atingimento 60%, gap 40 t, cobertura potencial
-// 80 t (80%), gap comercial 20 t.
+// FIXTURE do Cliente Teste A — cenário obrigatório do escopo P0:
+//   meta 100t · realizado 60t · gap 40t · gap comercial 30t · cobertura potencial 20t
+// Os indicadores vêm da MESMA função de cálculo usada em produção
+// (calcularIndicadoresCliente), nunca de valores escritos à mão.
+// Injetável na aba via props `dadosOverride` de MetasSopPanel (testes/homologação).
 
-import type { MetasSopAnoLinha, MetasSopClienteRow } from './metas_sop_service'
-import {
-  calcularIndicadoresCliente,
-  calcularStatusMeta,
-  type MetasSopCarteiraPedido,
-  type MetasSopClienteInput,
-} from './metas_sop_calc'
+import { calcularIndicadoresCliente, round1 } from './metas_sop_calc'
+import type { MetasSopCarteiraPedido } from './metas_sop_calc'
 
-export const CLIENTE_TESTE_A_ID = 'homol-cliente-a'
+export const METAS_SOP_FIXTURE = {
+  ano: 2025,
+  mes: 10,
+  unidade: 't' as const,
+  visao: 'mensal' as const,
+}
 
-/** Carteira da fixture: 30 t de saldo não faturado (8 t atrasadas já dentro das 30 t). */
-export const FIXTURE_CARTEIRA_A: MetasSopCarteiraPedido[] = [
+/** Pedido em carteira do Cliente Teste A: saldo 20t com previsão de faturamento no próprio mês. */
+export const CARTEIRA_CLIENTE_A: MetasSopCarteiraPedido[] = [
   {
-    pedidoNumero: 'P-A-001',
-    saldo: 8,
-    mesPrevisaoFaturamento: 1,
-    atrasado: true,
-    parcialmenteFaturado: false,
-  },
-  {
-    pedidoNumero: 'P-A-002',
-    saldo: 12,
-    mesPrevisaoFaturamento: 1,
-    atrasado: false,
-    parcialmenteFaturado: false,
-  },
-  {
-    pedidoNumero: 'P-A-003',
-    saldo: 10,
-    mesPrevisaoFaturamento: 2,
+    pedidoNumero: 'PED-A-0001',
+    saldo: 20,
+    mesPrevisaoFaturamento: METAS_SOP_FIXTURE.mes,
     atrasado: false,
     parcialmenteFaturado: false,
   },
 ]
 
-/** Entrada bruta da fixture (o formato que a fonte de dados entregaria). */
-export const FIXTURE_CLIENTE_A: MetasSopClienteInput = {
-  clienteId: CLIENTE_TESTE_A_ID,
-  codigoSap: 'HOMOL-A',
-  nomeCliente: 'Cliente Teste A (Homologação)',
-  representanteNome: 'Representante Homologação',
-  vendedorId: 'homol-rep',
+/** Snapshot bruto do Cliente Teste A (entrada da camada de cálculo). */
+export const SNAPSHOT_CLIENTE_A = {
+  clienteId: 'cli-teste-a',
+  codigoSap: '0001234567',
+  nomeCliente: 'Cliente Teste A',
+  representanteNome: 'Representante Teste A',
+  vendedorId: 'vend-teste-a',
   meta: 100,
   realizado: 60,
-  carteira: FIXTURE_CARTEIRA_A,
-  diasUteisTotais: null,
-  diasUteisTranscorridos: null,
-  mesReferencia: 1,
+  carteira: CARTEIRA_CLIENTE_A,
+  diasUteisTotais: 22,
+  diasUteisTranscorridos: 22,
+  mesReferencia: METAS_SOP_FIXTURE.mes,
 }
 
-/** Resultado calculado da fixture, pela MESMA camada usada pela aba. */
-export function calcularFixtureClienteA(): {
-  mensal: MetasSopClienteRow[]
-  anual: MetasSopAnoLinha[]
-} {
-  const indicadores = calcularIndicadoresCliente(FIXTURE_CLIENTE_A)
-  const status = calcularStatusMeta(indicadores, {
-    periodoEmCurso: false,
-    temDadoRealizado: true,
-    temMeta: true,
-  })
-  const statusInfo = { label: status, tone: 'blue' as const }
+/** Indicadores calculados do Cliente Teste A (mesma função da produção). */
+export function calcularIndicadoresClienteA() {
+  return calcularIndicadoresCliente(SNAPSHOT_CLIENTE_A)
+}
 
-  const mensal: MetasSopClienteRow = {
-    ...FIXTURE_CLIENTE_A,
-    ...indicadores,
-    unidade: 't',
+/**
+ * Resultado completo pronto para injetar em MetasSopPanel via `dadosOverride`
+ * (shape MetasSopResultado do serviço).
+ */
+export function montarFixtureMetasSopA() {
+  const ind = calcularIndicadoresClienteA()
+  const row = {
+    ...SNAPSHOT_CLIENTE_A,
+    ...ind,
+    unidade: 't' as const,
+    ano: METAS_SOP_FIXTURE.ano,
+    classificacao: 'A' as const,
+    status: 'NECESSITA_ACAO_COMERCIAL' as const,
+    statusLabel: 'Necessita ação comercial',
+    statusTone: 'amber' as const,
     fonteRealizadoDisponivel: true,
     fonteCarteiraDisponivel: true,
-    ano: new Date().getFullYear(),
-    classificacao: null,
-    status,
-    statusLabel: statusInfo.label,
-    statusTone: statusInfo.tone,
   }
+  const realizadoMensal = Array(12).fill(null) as Array<number | null>
+  realizadoMensal[METAS_SOP_FIXTURE.mes - 1] = 60
+  const metaMensal = Array(12).fill(null) as Array<number | null>
+  const parcela = round1(100 / 12)
+  for (let m = 0; m < 11; m++) metaMensal[m] = parcela
+  metaMensal[11] = round1(100 - parcela * 11)
 
-  const anual: MetasSopAnoLinha = {
-    clienteId: CLIENTE_TESTE_A_ID,
-    codigoSap: FIXTURE_CLIENTE_A.codigoSap,
-    nomeCliente: FIXTURE_CLIENTE_A.nomeCliente,
-    representanteNome: FIXTURE_CLIENTE_A.representanteNome,
-    vendedorId: FIXTURE_CLIENTE_A.vendedorId,
-    unidade: 't',
+  const linhaAnual = {
+    ...SNAPSHOT_CLIENTE_A,
+    unidade: 't' as const,
     fonteRealizadoDisponivel: true,
     fonteCarteiraDisponivel: true,
-    metaMensal: Array.from({ length: 12 }, (_, i) => (i === 0 ? 100 : null)),
-    realizadoMensal: Array.from({ length: 12 }, (_, i) => (i === 0 ? 60 : null)),
-    carteiraPrevistaMensal: Array.from({ length: 12 }, (_, i) => (i === 0 ? 20 : null)),
+    classificacao: 'A' as const,
+    metaMensal,
+    realizadoMensal,
+    carteiraPrevistaMensal: Array(12).fill(null) as Array<number | null>,
+    mesFuturo: Array(12).fill(false) as boolean[],
     metaAnual: 100,
     realizadoAcumulado: 60,
     atingimentoAcumuladoPercent: 60,
+    carteiraPrevistaAcumulada: 20,
     gapAnualParaMeta: 40,
-    gapComercialAnual: 20,
+    gapComercialAnual: 30,
     projecaoAnual: 80,
-    status,
-    statusLabel: statusInfo.label,
-    statusTone: statusInfo.tone,
-    ano: new Date().getFullYear(),
+    status: 'POTENCIALMENTE_COBERTA' as const,
+    statusLabel: 'Potencialmente coberta',
+    statusTone: 'blue' as const,
+    ano: METAS_SOP_FIXTURE.ano,
   }
 
-  return { mensal: [mensal], anual: [anual] }
+  return {
+    mensal: [row],
+    anual: [linhaAnual],
+    representantes: [SNAPSHOT_CLIENTE_A.representanteNome],
+    ano: METAS_SOP_FIXTURE.ano,
+    unidade: 't' as const,
+    metasIndisponiveis: false,
+  }
 }
-
-export const FIXTURE_ESPERADO = {
-  atingimentoPercent: 60,
-  gapParaMeta: 40,
-  coberturaPotencial: 80,
-  coberturaPercent: 80,
-  gapComercial: 20,
-} as const

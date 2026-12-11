@@ -37,9 +37,26 @@ import {
 } from '@/services/metas_sop_service'
 import { MetasSopVisaoMensal } from './MetasSopVisaoMensal'
 import { MetasSopVisaoAnual } from './MetasSopVisaoAnual'
+import { MetasSopResumoExecutivo } from './MetasSopResumoExecutivo'
 import { ChevronDown, ChevronRight, RefreshCw } from 'lucide-react'
 
 const MESES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez']
+
+/** Opções do filtro de status (valores do cálculo central — UPPERCASE). */
+const STATUS_FILTRO_OPTIONS: { value: string; label: string }[] = (
+  [
+    'META_SUPERADA',
+    'META_ATINGIDA',
+    'EM_LINHA',
+    'POTENCIALMENTE_COBERTA',
+    'NECESSITA_ACAO_COMERCIAL',
+    'NECESSITA_ACAO_OPERACIONAL',
+    'ATENCAO',
+    'CRITICO',
+    'SEM_FATURAMENTO',
+    'SEM_META_DEFINIDA',
+  ] as const
+).map((s) => ({ value: s, label: METAS_SOP_STATUS_INFO[s].label }))
 
 const STATUS_TONE_CLASS: Record<string, string> = {
   green: 'bg-green-100 text-green-800 border-green-200',
@@ -69,7 +86,9 @@ interface MetasSopPanelProps {
 }
 
 export function MetasSopPanel({ dadosOverride }: MetasSopPanelProps) {
-  const { user, currentRole } = useAuth()
+  const { user } = useAuth()
+  // Perfil RBAC — o serviço de metas S&OP filtra a carteira por role/userId.
+  const userRole = (user?.role ?? '').toUpperCase()
   const hoje = useMemo(() => new Date(), [])
   const anoAtual = hoje.getFullYear()
 
@@ -78,6 +97,8 @@ export function MetasSopPanel({ dadosOverride }: MetasSopPanelProps) {
   const [visao, setVisao] = useState<MetasSopVisao>('mensal')
   const [unidade, setUnidade] = useState<MetasSopUnidade>('t')
   const [busca, setBusca] = useState('')
+  const [filtroRep, setFiltroRep] = useState('ALL')
+  const [filtroStatus, setFiltroStatus] = useState('ALL')
   const [ordem, setOrdem] = useState<'gap_comercial' | 'atingimento' | 'nome' | 'meta'>(
     'gap_comercial',
   )
@@ -99,14 +120,14 @@ export function MetasSopPanel({ dadosOverride }: MetasSopPanelProps) {
         mes,
         unidade,
         visao,
-        userRole: currentRole ?? '',
+        userRole,
         userId: user?.id ?? '',
       })
       setResultado(res)
     } finally {
       setCarregando(false)
     }
-  }, [ano, mes, unidade, visao, currentRole, user?.id, dadosOverride])
+  }, [ano, mes, unidade, visao, userRole, user?.id, dadosOverride])
 
   useEffect(() => {
     void carregar()
@@ -128,18 +149,30 @@ export function MetasSopPanel({ dadosOverride }: MetasSopPanelProps) {
 
   const formatPct = (v: number | null) => (v === null ? '—' : `${v.toFixed(1)}%`)
 
-  const linhasMensais = useMemo(() => {
-    if (!resultado) return []
-    let lista = [...resultado.mensal]
+  const aplicaFiltros = <
+    T extends { nomeCliente: string; codigoSap: string; representanteNome: string },
+  >(
+    lista: T[],
+  ): T[] => {
+    let out = lista
+    if (filtroRep !== 'ALL') out = out.filter((r) => r.representanteNome === filtroRep)
+    if (filtroStatus !== 'ALL')
+      out = out.filter((r) => (r as { status: string }).status === filtroStatus)
     if (busca.trim()) {
       const q = busca.trim().toLowerCase()
-      lista = lista.filter(
+      out = out.filter(
         (r) =>
           r.nomeCliente.toLowerCase().includes(q) ||
           r.codigoSap.toLowerCase().includes(q) ||
           r.representanteNome.toLowerCase().includes(q),
       )
     }
+    return out
+  }
+
+  const linhasMensais = useMemo(() => {
+    if (!resultado) return []
+    const lista = aplicaFiltros([...resultado.mensal])
     lista.sort((a, b) => {
       switch (ordem) {
         case 'atingimento':
@@ -153,24 +186,37 @@ export function MetasSopPanel({ dadosOverride }: MetasSopPanelProps) {
       }
     })
     return lista
-  }, [resultado, busca, ordem])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resultado, busca, ordem, filtroRep, filtroStatus])
 
   const linhasAnuais = useMemo(() => {
     if (!resultado) return []
-    let lista = [...resultado.anual]
-    if (busca.trim()) {
-      const q = busca.trim().toLowerCase()
-      lista = lista.filter(
-        (r) =>
-          r.nomeCliente.toLowerCase().includes(q) ||
-          r.codigoSap.toLowerCase().includes(q) ||
-          r.representanteNome.toLowerCase().includes(q),
-      )
-    }
+    const lista = aplicaFiltros([...resultado.anual])
     return lista.sort((a, b) => (b.gapComercialAnual ?? -1) - (a.gapComercialAnual ?? -1))
-  }, [resultado, busca])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resultado, busca, filtroRep, filtroStatus])
 
-  useEffect(() => setPagina(1), [busca, ordem, visao, ano, mes])
+  /** Linha da visão ativa já filtrada — base do Resumo Executivo e das tabelas. */
+  const linhasResumo = visao === 'mensal' ? linhasMensais : linhasAnuais
+
+  const somaResumo = useMemo(() => {
+    const meta = linhasResumo.reduce<number>((acc, r) => acc + (r.meta ?? r.metaAnual ?? 0), 0)
+    const realizado = linhasResumo.reduce<number>(
+      (acc, r) => acc + (r.realizado ?? r.realizadoAcumulado ?? 0),
+      0,
+    )
+    const gapComercial = linhasResumo.reduce<number>(
+      (acc, r) => acc + (r.gapComercial ?? r.gapComercialAnual ?? 0),
+      0,
+    )
+    const carteira = linhasResumo.reduce<number>(
+      (acc, r) => acc + (r.carteiraPrevistaPeriodo ?? r.carteiraPrevistaAcumulada ?? 0),
+      0,
+    )
+    return { meta, realizado, gapComercial, carteira }
+  }, [linhasResumo])
+
+  useEffect(() => setPagina(1), [busca, ordem, visao, ano, mes, filtroRep, filtroStatus])
 
   const totalPaginas = Math.max(1, Math.ceil(linhasMensais.length / tamPagina))
   const paginaAtual = Math.min(pagina, totalPaginas)
@@ -306,6 +352,25 @@ export function MetasSopPanel({ dadosOverride }: MetasSopPanelProps) {
         </Card>
       )}
 
+      {/* Resumo Executivo com drill-down (deriva da MESMA lista filtrada das tabelas) */}
+      <MetasSopResumoExecutivo
+        visao={visao}
+        unidade={unidade}
+        totalLinhas={linhasResumo.length}
+        somaMeta={somaResumo.meta}
+        somaRealizado={somaResumo.realizado}
+        somaGapComercial={somaResumo.gapComercial}
+        somaCarteira={somaResumo.carteira}
+        atingimentoConsolidado={
+          somaResumo.meta && somaResumo.meta > 0
+            ? (somaResumo.realizado / somaResumo.meta) * 100
+            : null
+        }
+        formatValor={formatValor}
+        formatPct={formatPct}
+        linhas={linhasResumo}
+      />
+
       {/* Busca + ordenação */}
       <div className="flex flex-wrap items-center gap-3">
         <Input
@@ -334,6 +399,53 @@ export function MetasSopPanel({ dadosOverride }: MetasSopPanelProps) {
             </Select>
           </div>
         )}
+        <div className="space-y-1">
+          <label
+            className="text-xs font-medium text-muted-foreground"
+            htmlFor="metas-sop-representante"
+          >
+            Representante
+          </label>
+          <Select value={filtroRep} onValueChange={setFiltroRep}>
+            <SelectTrigger
+              id="metas-sop-representante"
+              className="w-52"
+              aria-label="Filtrar por representante"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="ALL">Todos os representantes</SelectItem>
+              {(resultado?.representantes ?? []).map((rep) => (
+                <SelectItem key={rep} value={rep}>
+                  {rep}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="space-y-1">
+          <label className="text-xs font-medium text-muted-foreground" htmlFor="metas-sop-status">
+            Status
+          </label>
+          <Select value={filtroStatus} onValueChange={setFiltroStatus}>
+            <SelectTrigger
+              id="metas-sop-status"
+              className="w-56"
+              aria-label="Filtrar por status da meta"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="ALL">Todos os status</SelectItem>
+              {STATUS_FILTRO_OPTIONS.map((s) => (
+                <SelectItem key={s.value} value={s.value}>
+                  {s.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
       </div>
 
       {visao === 'mensal' ? (

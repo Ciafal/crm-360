@@ -3,6 +3,7 @@
 // realizado, % atingimento, carteira prevista, gap para meta, gap comercial e projeção.
 // Meses futuros mostram meta e projeção — nunca faturamento simulado.
 
+import { Fragment } from 'react'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import {
@@ -13,7 +14,6 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { Fragment } from 'react'
 import { cn } from '@/lib/utils'
 import { MetasSopStatusBadge } from './MetasSopStatusBadge'
 import type { MetasSopAnoLinha, MetasSopUnidade } from '@/services/metas_sop_service'
@@ -33,7 +33,6 @@ interface Props {
 type Celula = {
   meta: number | null
   realizado: number | null
-  carteiraPrevista: number | null
   futuro: boolean
 }
 
@@ -146,21 +145,28 @@ export function MetasSopVisaoAnual({
                           </span>
                         </button>
                       </TableCell>
-                      {r.meses.map((c, i) => (
+                      {r.metaMensal.map((meta, i) => (
                         <TableCell key={i} className="px-1.5">
-                          <CelulaAno c={c} formatValor={formatValor} />
+                          <CelulaAno
+                            c={{
+                              meta,
+                              realizado: r.realizadoMensal[i] ?? null,
+                              futuro: r.mesFuturo[i],
+                            }}
+                            formatValor={formatValor}
+                          />
                         </TableCell>
                       ))}
                       <TableCell className="bg-[#003A70]/5 px-2">
                         <div className="text-right leading-tight">
                           <div className="text-[11px] font-bold text-[#003A70]">
-                            {formatValor(r.totalAno.meta)}
+                            {formatValor(r.metaAnual)}
                           </div>
                           <div className="text-[10px] text-emerald-700 font-semibold">
-                            {formatValor(r.totalAno.realizado)}
+                            {formatValor(r.realizadoAcumulado)}
                           </div>
                           <div className="text-[10px] font-semibold">
-                            {formatPct(r.totalAno.atingimentoPercent)}
+                            {formatPct(r.atingimentoAcumuladoPercent)}
                           </div>
                         </div>
                       </TableCell>
@@ -172,46 +178,48 @@ export function MetasSopVisaoAnual({
                           <div className="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-1.5 py-1 text-[11px]">
                             <div>
                               <span className="text-slate-500">Meta anual aprovada:</span>{' '}
-                              <span className="font-semibold">{formatValor(r.totalAno.meta)}</span>
+                              <span className="font-semibold">{formatValor(r.metaAnual)}</span>
                             </div>
                             <div>
                               <span className="text-slate-500">Realizado acumulado:</span>{' '}
                               <span className="font-semibold text-emerald-700">
-                                {formatValor(r.totalAno.realizado)}
+                                {formatValor(r.realizadoAcumulado)}
                               </span>
                             </div>
                             <div>
                               <span className="text-slate-500">Atingimento acumulado:</span>{' '}
                               <span className="font-semibold">
-                                {formatPct(r.totalAno.atingimentoPercent)}
+                                {formatPct(r.atingimentoAcumuladoPercent)}
                               </span>
                             </div>
                             <div>
                               <span className="text-slate-500">Status:</span>{' '}
-                              <MetasSopStatusBadge status={r.totalAno.status} />
+                              <MetasSopStatusBadge status={r.status} />
                             </div>
                             <div>
-                              <span className="text-slate-500">Carteira prevista (acum.):</span>{' '}
+                              <span className="text-slate-500">
+                                Carteira prevista (restante do ano):
+                              </span>{' '}
                               <span className="font-semibold">
-                                {formatValor(r.totalAno.carteiraAcumulada)}
+                                {formatValor(r.carteiraPrevistaAcumulada)}
                               </span>
                             </div>
                             <div>
                               <span className="text-slate-500">Gap para meta (acum.):</span>{' '}
                               <span className="font-semibold text-red-700">
-                                {formatValor(r.totalAno.gapParaMeta)}
+                                {formatValor(r.gapAnualParaMeta)}
                               </span>
                             </div>
                             <div>
                               <span className="text-slate-500">Gap comercial (acum.):</span>{' '}
                               <span className="font-semibold text-red-700">
-                                {formatValor(r.totalAno.gapComercialAnual)}
+                                {formatValor(r.gapComercialAnual)}
                               </span>
                             </div>
                             <div>
                               <span className="text-slate-500">Projeção fim do ano:</span>{' '}
                               <span className="font-semibold italic">
-                                {formatValor(r.totalAno.projecaoFimAno)}
+                                {formatValor(r.projecaoAnual)}
                               </span>
                             </div>
                           </div>
