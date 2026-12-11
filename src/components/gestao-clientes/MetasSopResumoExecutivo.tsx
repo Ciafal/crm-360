@@ -25,7 +25,16 @@ import { cn } from '@/lib/utils'
 import { MetasSopStatusBadge } from './MetasSopStatusBadge'
 import type { MetasSopAnoLinha, MetasSopClienteRow } from '@/services/metas_sop_service'
 
-type LinhaFiltravel = MetasSopClienteRow | MetasSopAnoLinha
+/** Campos de grandeza comuns às duas visões (mensal e anual) — evita cast inseguro. */
+interface CamposComuns {
+  realizado?: number | null
+  gapComercial?: number | null
+  gapComercialAnual?: number | null
+  carteiraPrevistaPeriodo?: number | null
+  carteiraPrevistaAcumulada?: number | null
+}
+
+type LinhaFiltravel = (MetasSopClienteRow | MetasSopAnoLinha) & CamposComuns
 
 interface ResumoConfig {
   /** Visão ativa — define de qual lista o resumo é derivado. */

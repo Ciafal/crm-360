@@ -5,7 +5,12 @@
 // (calcularIndicadoresCliente), nunca de valores escritos à mão.
 // Injetável na aba via props `dadosOverride` de MetasSopPanel (testes/homologação).
 
-import { calcularIndicadoresCliente, round1 } from './metas_sop_calc'
+import {
+  calcularIndicadoresCliente,
+  calcularStatusMeta,
+  METAS_SOP_STATUS_INFO,
+  round1,
+} from './metas_sop_calc'
 import type { MetasSopCarteiraPedido } from './metas_sop_calc'
 
 export const METAS_SOP_FIXTURE = {
@@ -52,15 +57,23 @@ export function calcularIndicadoresClienteA() {
  */
 export function montarFixtureMetasSopA() {
   const ind = calcularIndicadoresClienteA()
+  // Mês FECHADO (22/22 dias úteis) — status via calcularStatusMeta (cob 80% → ATENCAO),
+  // mesma regra da produção; nunca um literal escrita à mão.
+  const status = calcularStatusMeta(ind, {
+    periodoEmCurso: false,
+    temDadoRealizado: true,
+    temMeta: true,
+  })
+  const statusInfo = METAS_SOP_STATUS_INFO[status]
   const row = {
     ...SNAPSHOT_CLIENTE_A,
     ...ind,
     unidade: 't' as const,
     ano: METAS_SOP_FIXTURE.ano,
     classificacao: 'A' as const,
-    status: 'NECESSITA_ACAO_COMERCIAL' as const,
-    statusLabel: 'Necessita ação comercial',
-    statusTone: 'amber' as const,
+    status,
+    statusLabel: statusInfo.label,
+    statusTone: statusInfo.tone,
     fonteRealizadoDisponivel: true,
     fonteCarteiraDisponivel: true,
   }

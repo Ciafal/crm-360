@@ -15,6 +15,7 @@ import {
 } from '@/services/metas_sop_calc'
 import {
   CARTEIRA_CLIENTE_A,
+  METAS_SOP_FIXTURE,
   montarFixtureMetasSopA,
   SNAPSHOT_CLIENTE_A,
 } from '@/services/metas_sop_fixture'

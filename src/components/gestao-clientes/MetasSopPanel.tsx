@@ -85,6 +85,27 @@ interface MetasSopPanelProps {
   dadosOverride?: MetasSopResultado
 }
 
+/** Linha da visão ativa (mensal OU anual) — união das duas shapes do serviço. */
+type LinhaResumo = MetasSopClienteRow | MetasSopAnoLinha
+
+/** Grandezas normalizadas de uma linha, seja da visão mensal ou da anual. */
+function grandezasLinha(r: LinhaResumo) {
+  if ('metaAnual' in r) {
+    return {
+      meta: r.metaAnual,
+      realizado: r.realizadoAcumulado,
+      gapComercial: r.gapComercialAnual,
+      carteira: r.carteiraPrevistaAcumulada,
+    }
+  }
+  return {
+    meta: r.meta,
+    realizado: r.realizado,
+    gapComercial: r.gapComercial,
+    carteira: r.carteiraPrevistaPeriodo,
+  }
+}
+
 export function MetasSopPanel({ dadosOverride }: MetasSopPanelProps) {
   const { user } = useAuth()
   // Perfil RBAC — o serviço de metas S&OP filtra a carteira por role/userId.
@@ -150,14 +171,13 @@ export function MetasSopPanel({ dadosOverride }: MetasSopPanelProps) {
   const formatPct = (v: number | null) => (v === null ? '—' : `${v.toFixed(1)}%`)
 
   const aplicaFiltros = <
-    T extends { nomeCliente: string; codigoSap: string; representanteNome: string },
+    T extends { nomeCliente: string; codigoSap: string; representanteNome: string; status: string },
   >(
     lista: T[],
   ): T[] => {
     let out = lista
     if (filtroRep !== 'ALL') out = out.filter((r) => r.representanteNome === filtroRep)
-    if (filtroStatus !== 'ALL')
-      out = out.filter((r) => (r as { status: string }).status === filtroStatus)
+    if (filtroStatus !== 'ALL') out = out.filter((r) => r.status === filtroStatus)
     if (busca.trim()) {
       const q = busca.trim().toLowerCase()
       out = out.filter(
@@ -197,23 +217,25 @@ export function MetasSopPanel({ dadosOverride }: MetasSopPanelProps) {
   }, [resultado, busca, filtroRep, filtroStatus])
 
   /** Linha da visão ativa já filtrada — base do Resumo Executivo e das tabelas. */
-  const linhasResumo = visao === 'mensal' ? linhasMensais : linhasAnuais
+  const linhasResumo = useMemo(
+    () => (visao === 'mensal' ? linhasMensais : linhasAnuais) as LinhaResumo[],
+    [visao, linhasMensais, linhasAnuais],
+  )
 
   const somaResumo = useMemo(() => {
-    const meta = linhasResumo.reduce<number>((acc, r) => acc + (r.meta ?? r.metaAnual ?? 0), 0)
-    const realizado = linhasResumo.reduce<number>(
-      (acc, r) => acc + (r.realizado ?? r.realizadoAcumulado ?? 0),
-      0,
+    const soma = linhasResumo.reduce(
+      (acc, r) => {
+        const g = grandezasLinha(r)
+        return {
+          meta: acc.meta + (g.meta ?? 0),
+          realizado: acc.realizado + (g.realizado ?? 0),
+          gapComercial: acc.gapComercial + (g.gapComercial ?? 0),
+          carteira: acc.carteira + (g.carteira ?? 0),
+        }
+      },
+      { meta: 0, realizado: 0, gapComercial: 0, carteira: 0 },
     )
-    const gapComercial = linhasResumo.reduce<number>(
-      (acc, r) => acc + (r.gapComercial ?? r.gapComercialAnual ?? 0),
-      0,
-    )
-    const carteira = linhasResumo.reduce<number>(
-      (acc, r) => acc + (r.carteiraPrevistaPeriodo ?? r.carteiraPrevistaAcumulada ?? 0),
-      0,
-    )
-    return { meta, realizado, gapComercial, carteira }
+    return soma
   }, [linhasResumo])
 
   useEffect(() => setPagina(1), [busca, ordem, visao, ano, mes, filtroRep, filtroStatus])

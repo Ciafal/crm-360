@@ -44,6 +44,12 @@ export interface MetasSopStatusInfo {
   tone: 'green' | 'emerald' | 'blue' | 'amber' | 'orange' | 'red' | 'slate'
 }
 
+/** Rótulos das unidades exibidos nos filtros/indicadores da aba. */
+export const METAS_SOP_UNIDADES_LABELS: Record<MetasSopUnidade, string> = {
+  t: 'Toneladas (t)',
+  brl: 'R$',
+}
+
 export const METAS_SOP_STATUS_INFO: Record<MetasSopStatus, MetasSopStatusInfo> = {
   META_SUPERADA: { status: 'META_SUPERADA', label: 'Meta superada', tone: 'green' },
   META_ATINGIDA: { status: 'META_ATINGIDA', label: 'Atingida', tone: 'emerald' },
