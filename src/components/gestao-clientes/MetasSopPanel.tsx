@@ -16,14 +16,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
 import { cn } from '@/lib/utils'
 import { useAuth } from '@/hooks/use-auth'
 import { METAS_SOP_STATUS_INFO } from '@/services/metas_sop_calc'
@@ -38,7 +30,7 @@ import {
 import { MetasSopVisaoMensal } from './MetasSopVisaoMensal'
 import { MetasSopVisaoAnual } from './MetasSopVisaoAnual'
 import { MetasSopResumoExecutivo } from './MetasSopResumoExecutivo'
-import { ChevronDown, ChevronRight, RefreshCw } from 'lucide-react'
+import { RefreshCw } from 'lucide-react'
 
 const MESES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez']
 
