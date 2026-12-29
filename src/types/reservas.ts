@@ -92,6 +92,8 @@ export interface ReservaFiltros {
   centro?: string
   deposito?: string
   departamento?: string
+  /** Nome (ou parte do nome) do requisitante — busca por contenção. */
+  requisitante?: string
   requisitanteId?: string
   tipoMovimento?: string
   prioridade?: string

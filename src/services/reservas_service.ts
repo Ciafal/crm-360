@@ -86,7 +86,7 @@ export function saldoPendenteTotal(
   if (!Array.isArray(itens)) return 0
   return itens.reduce(
     (acc, i) => acc + Math.max(0, (i?.quantidade ?? 0) - (i?.quantidadeAtendida ?? 0)),
-    0,
+    0 as number,
   )
 }
 
@@ -330,6 +330,23 @@ class ReservasService {
   async buscarPorId(id: string): Promise<ReservaCabecalho | null> {
     const r = await pb.collection('reservas_cab').getOne(id)
     return this.mapCabecalho(r)
+  }
+
+  /** Eventos da trilha de auditoria (coleção reservas_audit), mais recentes primeiro. */
+  async getEventosAuditoria(
+    limite = 200,
+  ): Promise<Array<{ reservaId: string; acao: string; data: string; usuario: string }>> {
+    try {
+      const recs = await pb.collection('reservas_audit').getList(1, limite, { sort: '-created' })
+      return recs.items.map((r) => ({
+        reservaId: r.entidade_id || '',
+        acao: r.acao || '',
+        data: r.created || '',
+        usuario: r.usuario_nome || '',
+      }))
+    } catch {
+      return []
+    }
   }
 
   async getItens(reservaId: string): Promise<ReservaItem[]> {
