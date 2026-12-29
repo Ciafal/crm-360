@@ -159,14 +159,22 @@ export const consultasMtoService = {
   ): Promise<{ ok: boolean; importados?: number; erros?: string[] }> {
     if (!arquivo) return { ok: false, erros: ['Selecione um arquivo XLSX/CSV.'] }
     try {
-      const fd = new FormData()
-      fd.append('arquivo', arquivo)
-      fd.append('tabela', tabela)
-      fd.append('origem', origem)
+      // XLSX binário não é suportado no motor JSVM: exporte como CSV/TSV.
+      // CSV/TSV (texto) é lido no cliente e enviado como conteúdo ao backend.
+      const ehTexto = /\.(csv|tsv|txt)$/i.test(arquivo.name)
+      if (!ehTexto) {
+        return {
+          ok: false,
+          erros: [
+            'Formato não suportado: exporte a planilha como CSV ou TSV (delimitador ; , ou tabulação) e tente novamente.',
+          ],
+        }
+      }
+      const conteudo = await arquivo.text()
       const res = await fetch(`${BACKEND_BASE}/backend/v1/consultas-mto/premissas/importar`, {
         method: 'POST',
-        headers: authHeaders(),
-        body: fd,
+        headers: { 'Content-Type': 'application/json', ...authHeaders() },
+        body: JSON.stringify({ tabela, origem, conteudo }),
       })
       const json = await res.json()
       if (!res.ok || !json.success) {
