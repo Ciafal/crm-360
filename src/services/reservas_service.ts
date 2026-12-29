@@ -363,6 +363,41 @@ class ReservasService {
     return { cabecalho: cab, itens }
   }
 
+  /** Minhas Reservas — somente as reservas em que o usuário é o requisitante. */
+  async getMinhasReservas(usuarioId: string): Promise<ReservaCabecalho[]> {
+    if (!usuarioId) return []
+    return this.getReservas({ requisitanteId: usuarioId })
+  }
+
+  /** Validação compartilhada entre rascunho e envio final (usada pela tela Nova Reserva). */
+  validar(
+    cabecalho: Omit<
+      ReservaCabecalho,
+      'id' | 'numeroHub' | 'numeroSap' | 'criadoEm' | 'atualizadoEm'
+    >,
+    itens: Omit<ReservaItem, 'id' | 'reservaId'>[],
+    final: boolean,
+  ): string[] {
+    const erros: string[] = []
+    if (!cabecalho?.requisitanteId) erros.push('Requisitante não identificado.')
+    if (!cabecalho?.empresa) erros.push('Selecione a empresa.')
+    if (!cabecalho?.centro) erros.push('Selecione o centro.')
+    if (!cabecalho?.tipoMovimento) erros.push('Selecione o tipo de movimento.')
+    if (!cabecalho?.dataNecessidade) erros.push('Informe a data de necessidade.')
+    if (final) {
+      if (!itens?.length) erros.push('Inclua ao menos um item na reserva.')
+      if (!cabecalho?.justificativa?.trim()) erros.push('Informe a justificativa da reserva.')
+    }
+    ;(itens || []).forEach((it, idx) => {
+      const n = idx + 1
+      if (!it.materialCodigo) erros.push(`Item ${n}: selecione o material.`)
+      if (!it.quantidade || it.quantidade <= 0)
+        erros.push(`Item ${n}: quantidade deve ser maior que zero.`)
+      if (!it.deposito) erros.push(`Item ${n}: selecione o depósito.`)
+    })
+    return erros
+  }
+
   /** Salva rascunho ou envia como reserva final (status AGUARDANDO_INTEGRACAO_SAP).
    */
   async salvarReserva(payload: {
@@ -471,71 +506,13 @@ class ReservasService {
   }
 
   private async recriarItens(reservaId: string, itens: Omit<ReservaItem, 'id' | 'reservaId'>[]) {
-    // Recria itens (simples e consistente para a fatia 1)
-    const erros = this.validar(payload.cabecalho, payload.itens, payload.final)
-    if (erros.length) return { ok: false, erros }
-
-    const status = payload.final ? 'AGUARDANDO_INTEGRACAO_SAP' : 'RASCUNHO'
-    let reservaId = payload.reservaIdExistente
-    let numeroHub: string
-
-    const dadosCab: Record<string, unknown> = {
-      status,
-      prioridade: payload.cabecalho.prioridade,
-      requisitante_id: payload.cabecalho.requisitanteId,
-      requisitante_nome: payload.cabecalho.requisitanteNome,
-      requisitante_departamento: payload.cabecalho.requisitanteDepartamento,
-      criado_por_id: payload.usuario.id ?? payload.cabecalho.requisitanteId,
-      criado_por_nome: payload.usuario.name ?? payload.cabecalho.requisitanteNome,
-      empresa: payload.cabecalho.empresa,
-      centro: payload.cabecalho.centro,
-      deposito: payload.cabecalho.deposito,
-      centro_custo: payload.cabecalho.centroCusto,
-      ordem: payload.cabecalho.ordem,
-      tipo_movimento: payload.cabecalho.tipoMovimento,
-      data_solicitacao: payload.cabecalho.dataSolicitacao || hojeISO(),
-      data_necessidade: payload.cabecalho.dataNecessidade,
-      justificativa: payload.cabecalho.justificativa,
-      observacoes: payload.cabecalho.observacoes,
-      integracao_sap_status: 'PENDENTE',
-      integracao_sap_mensagem: payload.final ? SAP_INTEGRACAO_PENDENTE_MSG : '',
-    }
-
-    if (reservaId) {
-      const existente = await pb.collection('reservas_cab').getOne(reservaId)
-      numeroHub = existente.numero_hub
-      await pb.collection('reservas_cab').update(reservaId, dadosCab)
-      // Recria itens (simples e consistente para a fatia 1)
-      const antigos = await pb.collection('reservas_itens').getFullList({
-        filter: `reserva_id="${reservaId}"`,
-      })
-      for (const antigo of antigos) await pb.collection('reservas_itens').delete(antigo.id)
-      await registrarAuditoria(
-        'reservas_cab',
-        reservaId,
-        payload.final ? 'ENVIAR' : 'EDITAR_RASCUNHO',
-        payload.usuario,
-        { status },
-      )
-    } else {
-      numeroHub = proximoNumeroHub()
-      const rec = await pb.collection('reservas_cab').create({
-        ...dadosCab,
-        numero_hub: numeroHub,
-        numero_sap: '', // NUNCA gerar número SAP fictício
-      })
-      reservaId = rec.id
-      await registrarAuditoria(
-        'reservas_cab',
-        reservaId,
-        payload.final ? 'ENVIAR' : 'SALVAR_RASCUNHO',
-        payload.usuario,
-        { numeroHub },
-      )
-    }
-
-    for (let idx = 0; idx < payload.itens.length; idx++) {
-      const it = payload.itens[idx]
+    // Recria itens (simples e consistente para a fatia 1): remove os antigos e insere os novos.
+    const antigos = await pb.collection('reservas_itens').getFullList({
+      filter: `reserva_id="${reservaId}"`,
+    })
+    for (const antigo of antigos) await pb.collection('reservas_itens').delete(antigo.id)
+    for (let idx = 0; idx < itens.length; idx++) {
+      const it = itens[idx]
       await pb.collection('reservas_itens').create({
         reserva_id: reservaId,
         numero_item: (idx + 1) * 10,
@@ -545,56 +522,31 @@ class ReservasService {
         quantidade: it.quantidade,
         quantidade_atendida: 0,
         deposito: it.deposito,
-        data_necessidade: it.dataNecessidade || payload.cabecalho.dataNecessidade,
+        data_necessidade: it.dataNecessidade,
         centro_custo: it.centroCusto,
         destinatario: it.destinatario,
         observacao: it.observacao,
       })
     }
-
-    // Tentativa de integração via adaptador (registra pendência real, sem simular SAP)
-    if (payload.final) {
-      const resultado = await sapAdapter.criarReservaSap(
-        { ...payload.cabecalho, id: reservaId, numeroHub, numeroSap: '' } as ReservaCabecalho,
-        payload.itens as ReservaItem[],
-      )
-      await registrarAuditoria(
-        'reservas_cab',
-        reservaId,
-        'SAP_TENTATIVA_INTEGRACAO',
-        payload.usuario,
-        { adapter: sapAdapter.nome, resultado },
-        `sap_create:${reservaId}:${payload.cabecalho.dataSolicitacao || hojeISO()}`,
-      )
-      if (resultado.ok && resultado.numeroSap) {
-        await pb.collection('reservas_cab').update(reservaId, {
-          numero_sap: resultado.numeroSap,
-          status: 'CRIADA_NO_SAP',
-          integracao_sap_status: 'OK',
-          integracao_sap_mensagem: '',
-        })
-      }
-    }
-
-    return { ok: true, reservaId, numeroHub }
   }
 
   // ----- Ações --------------------------------------------------------------
+  /** Duplica uma reserva existente como rascunho novo (identificação HUB- nova). */
   async duplicarReserva(
-    id: string,
+    reserva: ReservaCabecalho,
+    itens: ReservaItem[],
     usuario: { id?: string; name?: string },
   ): Promise<ReservaAcaoResultado> {
-    const completa = await this.getReservaCompleta(id)
-    if (!completa) return { ok: false, erros: ['Reserva não encontrada.'] }
-    const { cabecalho, itens } = completa
+    if (!reserva) return { ok: false, erros: ['Reserva não encontrada.'] }
     return this.salvarReserva({
       cabecalho: {
-        ...cabecalho,
+        ...reserva,
         dataSolicitacao: hojeISO(),
         status: 'RASCUNHO',
-        observacoes: cabecalho.observacoes
-          ? `${cabecalho.observacoes} (duplicada de ${cabecalho.numeroHub})`
-          : `Duplicada de ${cabecalho.numeroHub}`,
+        integracaoSapStatus: 'PENDENTE',
+        observacoes: reserva.observacoes
+          ? `${reserva.observacoes} (duplicada de ${reserva.numeroHub})`
+          : `Duplicada de ${reserva.numeroHub}`,
       },
       itens: itens.map(({ id: _i, reservaId: _r, ...rest }) => rest),
       final: false,
@@ -604,20 +556,22 @@ class ReservasService {
 
   async solicitarAlteracao(
     id: string,
+    descricao: string,
     usuario: { id?: string; name?: string },
   ): Promise<ReservaAcaoResultado> {
+    if (!descricao?.trim()) return { ok: false, erros: ['Descreva a alteração solicitada.'] }
     await pb.collection('reservas_cab').update(id, {
       alteracao_solicitada_por: usuario.name || '',
       alteracao_solicitada_em: new Date().toISOString(),
     })
-    await registrarAuditoria('reservas_cab', id, 'SOLICITAR_ALTERACAO', usuario)
+    await registrarAuditoria('reservas_cab', id, 'SOLICITAR_ALTERACAO', usuario, { descricao })
     return { ok: true, reservaId: id }
   }
 
   async solicitarCancelamento(
     id: string,
-    usuario: { id?: string; name?: string },
     motivo: string,
+    usuario: { id?: string; name?: string },
   ): Promise<ReservaAcaoResultado> {
     if (!motivo?.trim()) return { ok: false, erros: ['Informe o motivo do cancelamento.'] }
     await pb.collection('reservas_cab').update(id, {
@@ -634,12 +588,6 @@ class ReservasService {
   // ----- Contagens do Dashboard ----------------------------------------------
   private estaVencida(r: ReservaCabecalho): boolean {
     return STATUS_ABERTOS.includes(r.status) && r.dataNecessidade < hojeISO()
-  }
-
-  private saldoPendenteTotal(r: ReservaCabecalho, itens: ReservaItem[]): number {
-    return itens
-      .filter((i) => i.reservaId === r.id)
-      .reduce((acc, i) => acc + Math.max(0, (i.quantidade ?? 0) - (i.quantidadeAtendida ?? 0)), 0)
   }
 
   async getContagens(usuarioId?: string): Promise<ReservasCardContagem[]> {

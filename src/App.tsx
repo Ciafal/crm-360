@@ -39,6 +39,7 @@ import {
   ReservasNovaReserva,
   ReservasMinhasReservas,
   ReservasConsultaGeral,
+  ReservasHistorico,
   ReservasFatiaFutura,
 } from '@/pages/reservas'
 import SatisfacaoClientes from '@/pages/SatisfacaoClientes'
@@ -200,7 +201,7 @@ const App = () => (
                 />
                 <Route
                   path="/crm360/suprimentos/reservas/historico"
-                  element={<ReservasFatiaFutura />}
+                  element={<ReservasHistorico />}
                 />
                 <Route
                   path="/crm360/suprimentos/reservas/indicadores"
