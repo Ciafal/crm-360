@@ -42,6 +42,16 @@ import {
   ReservasHistorico,
   ReservasFatiaFutura,
 } from '@/pages/reservas'
+import ConsultasMtoNovaConsulta from '@/pages/ConsultasMtoNovaConsulta'
+import {
+  ConsultasMtoDashboard,
+  ConsultasMtoGestao,
+  ConsultasMtoPendencias,
+  ConsultasMtoDesenvolvimento,
+  ConsultasMtoHistorico,
+  ConsultasMtoEa,
+} from '@/pages/ConsultasMtoTelas'
+import ConsultasMtoParametros from '@/pages/ConsultasMtoParametros'
 import SatisfacaoClientes from '@/pages/SatisfacaoClientes'
 import EstoquePage from '@/pages/EstoquePage'
 import CentralAcoesPage from '@/pages/CentralAcoesPage'
@@ -210,6 +220,29 @@ const App = () => (
                 <Route
                   path="/crm360/suprimentos/reservas/parametrizacoes"
                   element={<ReservasFatiaFutura />}
+                />
+
+                {/* 13. Suprimentos — Consultas MTO (Make to Order, fatia 1) */}
+                <Route path="/crm360/consultas-mto/dashboard" element={<ConsultasMtoDashboard />} />
+                <Route path="/crm360/consultas-mto/nova" element={<ConsultasMtoNovaConsulta />} />
+                <Route path="/crm360/consultas-mto/gestao" element={<ConsultasMtoGestao />} />
+                <Route
+                  path="/crm360/consultas-mto/pendencias"
+                  element={<ConsultasMtoPendencias />}
+                />
+                <Route
+                  path="/crm360/consultas-mto/desenvolvimento"
+                  element={<ConsultasMtoDesenvolvimento />}
+                />
+                <Route path="/crm360/consultas-mto/historico" element={<ConsultasMtoHistorico />} />
+                <Route path="/crm360/consultas-mto/ea" element={<ConsultasMtoEa />} />
+                <Route
+                  path="/crm360/consultas-mto/parametros"
+                  element={
+                    <ProtectedAdminRoute>
+                      <ConsultasMtoParametros />
+                    </ProtectedAdminRoute>
+                  }
                 />
 
                 {/* Módulos Complementares ("Mais") */}

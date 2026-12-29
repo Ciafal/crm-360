@@ -17,6 +17,7 @@ import { useAuth } from '@/hooks/use-auth'
 import { shouldUseQASAuthBypass } from '@/config/qas-auth-config'
 import { GlobalAssistant } from '@/components/shared/GlobalAssistant'
 import { ReservasMenuDropdown } from '@/components/suprimentos/ReservasMenu'
+import { ConsultasMtoDropdown } from '@/components/consultas-mto/ConsultasMtoDropdown'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import {
   DropdownMenu,
@@ -196,6 +197,8 @@ export default function Layout() {
           <div className="hidden xl:flex items-center gap-0.5 2xl:gap-1 px-1">
             {/* 12. Suprimentos — Gestão de Reservas (menu com 10 subitens) */}
             <ReservasMenuDropdown />
+            {/* Consultas MTO (Make to Order) — menu com 8 subitens */}
+            <ConsultasMtoDropdown />
             {MAIN_NAV_ITEMS.map((link) => {
               const isActive =
                 link.path === '/crm360/home'
@@ -268,6 +271,7 @@ export default function Layout() {
           {/* Desktop Médio (lg até xl): Itens Prioritários (1-8) + "Mais ▾" com os demais */}
           <div className="hidden lg:flex xl:hidden items-center gap-0.5 px-1">
             <ReservasMenuDropdown compact />
+            <ConsultasMtoDropdown compact />
             {MAIN_NAV_ITEMS.slice(0, 8).map((link) => {
               const isActive =
                 link.path === '/crm360/home'
@@ -359,6 +363,7 @@ export default function Layout() {
           {/* Desktop Compacto / Tablet (md até lg): Itens Top 5 + "Menu Módulos ▾" */}
           <div className="hidden md:flex lg:hidden items-center gap-0.5 px-1">
             <ReservasMenuDropdown compact />
+            <ConsultasMtoDropdown compact />
             {MAIN_NAV_ITEMS.slice(0, 5).map((link) => {
               const isActive =
                 link.path === '/crm360/home'
@@ -580,6 +585,7 @@ export default function Layout() {
         <div className="fixed inset-0 z-40 bg-white/95 backdrop-blur-md md:hidden pt-20 px-4 flex flex-col gap-3 animate-fade-in-down overflow-y-auto pb-12">
           <div className="md:hidden px-1 pb-1">
             <ReservasMenuDropdown compact />
+            <ConsultasMtoDropdown compact />
           </div>
           <div className="p-3 bg-sky-50 rounded-2xl flex items-center justify-between border border-sky-100">
             <span className="font-serif font-bold text-sm text-[#003A70]">CRM 360º CIAFAL</span>

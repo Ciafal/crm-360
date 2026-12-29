@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils'
 import { CONSULTAS_MTO_MENU } from './ConsultasMtoMenu'
 
 /** Dropdown "Consultas MTO" no header do CRM 360º — mesmo padrão do menu Reservas. */
-export function ConsultasMtoDropdown() {
+export function ConsultasMtoDropdown({ compact = false }: { compact?: boolean }) {
   const location = useLocation()
   const ativo = location.pathname.startsWith('/crm360/consultas-mto')
 
@@ -22,7 +22,8 @@ export function ConsultasMtoDropdown() {
         <button
           type="button"
           className={cn(
-            'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
+            'inline-flex items-center gap-1.5 rounded-md font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
+            compact ? 'px-2 py-1 text-xs' : 'px-3 py-1.5 text-sm',
             ativo
               ? 'bg-primary/10 text-primary'
               : 'text-foreground/80 hover:bg-muted hover:text-foreground',
@@ -52,7 +53,9 @@ export function ConsultasMtoDropdown() {
                   <Icon className="h-4 w-4 text-muted-foreground" />
                   {item.label}
                 </span>
-                <span className="pl-6 text-xs text-muted-foreground">{item.descricao}</span>
+                {!compact && (
+                  <span className="pl-6 text-xs text-muted-foreground">{item.descricao}</span>
+                )}
               </Link>
             </DropdownMenuItem>
           )
