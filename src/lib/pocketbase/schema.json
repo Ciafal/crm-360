@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-29T14:11:35.864Z",
+  "generatedAt": "2026-12-29T17:52:08.544Z",
   "collections": [
     {
       "name": "users",
@@ -4228,6 +4228,412 @@
         "CREATE INDEX idx_reservas_audit_ent ON reservas_audit (entidade, entidade_id)",
         "CREATE UNIQUE INDEX idx_reservas_audit_idem ON reservas_audit (idempotencia_chave)"
       ]
+    },
+    {
+      "name": "consultas_mto_params",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != ''",
+        "view": "@request.auth.id != ''",
+        "create": "@request.auth.id != ''",
+        "update": "@request.auth.id != ''",
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "tabela",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "chave",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "descricao",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "grupo",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "dados",
+          "type": "json",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "ativo",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "origem",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "alterado_por",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "alterado_em",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onUpdate"]
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onUpdate"]
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX idx_consultas_mto_params ON consultas_mto_params (tabela, chave)"
+      ]
+    },
+    {
+      "name": "consultas_mto",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != ''",
+        "view": "@request.auth.id != ''",
+        "create": "@request.auth.id != ''",
+        "update": "@request.auth.id != ''",
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "codigo",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "cliente_id",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "cliente_nome",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "cliente_codigo_sap",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "cliente_cnpj",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "representante",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "responsavel_id",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "responsavel_nome",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "oportunidade_id",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "num_pecas",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "demanda_mensal_t",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "anexos",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "observacoes",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "produto",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "canto",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "conforme_cnf",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "dimensao1_mm",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "dimensao2_mm",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "comprimento_solicitado_mm",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "tolerancia_comprimento_pos",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "tolerancia_comprimento_neg",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "aco",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "aplicacao",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "requisitos_alem_cnf",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "ea_vigente",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "ea_id",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "peca_uso_final",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "mp_disponivel",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "resultado_tecnico",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "resultado_resumo",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "quadro",
+          "type": "json",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onUpdate"]
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX idx_consultas_mto_codigo ON consultas_mto (codigo)",
+        "CREATE INDEX idx_consultas_mto_cliente ON consultas_mto (cliente_id)",
+        "CREATE INDEX idx_consultas_mto_status ON consultas_mto (status)"
+      ]
+    },
+    {
+      "name": "consultas_mto_eventos",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != ''",
+        "view": "@request.auth.id != ''",
+        "create": "@request.auth.id != ''",
+        "update": null,
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "consulta_id",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "codigo",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "evento",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "detalhes",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "usuario_id",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "usuario_nome",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        }
+      ],
+      "indexes": ["CREATE INDEX idx_consultas_mto_eventos ON consultas_mto_eventos (consulta_id)"]
+    },
+    {
+      "name": "consultas_mto_seq",
+      "type": "base",
+      "apiRules": {
+        "list": null,
+        "view": null,
+        "create": null,
+        "update": null,
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "ano",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "sequencial",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onUpdate"]
+        }
+      ],
+      "indexes": ["CREATE UNIQUE INDEX idx_consultas_mto_seq_ano ON consultas_mto_seq (ano)"]
     }
   ]
 }
