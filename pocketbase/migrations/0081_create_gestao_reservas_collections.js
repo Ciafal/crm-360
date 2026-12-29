@@ -1,5 +1,5 @@
 /// <reference path="../pb_data/types.d.ts" />
-// migrate:up — Gestão de Reservas (Suprimentos) — fatia 1
+// Gestão de Reservas (Suprimentos) — fatia 1
 // Coleções: reservas_cab (cabeçalho), reservas_itens (itens), catalogo_materiais (catálogo local do HUB),
 // reservas_audit (trilha de auditoria), reservas_parametros (parametrizações, inclui tipos de movimento).
 // Integração SAP ECC (BAPIs MB21/MB22/MB23/MB25/MB26/MIGO/MBVR) NÃO existe nesta plataforma:
@@ -14,10 +14,10 @@ migrate(
         new Collection({
           name: 'reservas_parametros',
           type: 'base',
-          listRule: null,
-          viewRule: null,
-          createRule: null,
-          updateRule: null,
+          listRule: "@request.auth.id != ''",
+          viewRule: "@request.auth.id != ''",
+          createRule: "@request.auth.id != ''",
+          updateRule: "@request.auth.id != ''",
           deleteRule: null,
           fields: [
             { name: 'chave', type: 'text', required: true },
@@ -41,10 +41,10 @@ migrate(
         new Collection({
           name: 'catalogo_materiais',
           type: 'base',
-          listRule: null,
-          viewRule: null,
-          createRule: null,
-          updateRule: null,
+          listRule: "@request.auth.id != ''",
+          viewRule: "@request.auth.id != ''",
+          createRule: "@request.auth.id != ''",
+          updateRule: "@request.auth.id != ''",
           deleteRule: null,
           fields: [
             { name: 'codigo', type: 'text', required: true },
@@ -152,9 +152,10 @@ migrate(
           estoques: [{ deposito: 'CD-02', quantidade: 18 }],
         },
       ]
+      const catalogoCol = app.findCollectionByNameOrId('catalogo_materiais')
       for (const m of seedMateriais) {
         const total = m.estoques.reduce((acc, e) => acc + e.quantidade, 0)
-        const rec = new Record('catalogo_materiais')
+        const rec = new Record(catalogoCol)
         rec.set('codigo', m.codigo)
         rec.set('descricao', m.descricao)
         rec.set('tipo', m.tipo)
@@ -175,15 +176,15 @@ migrate(
         new Collection({
           name: 'reservas_cab',
           type: 'base',
-          listRule: null,
-          viewRule: null,
-          createRule: null,
-          updateRule: null,
-          deleteRule: null,
+          listRule: "@request.auth.id != ''",
+          viewRule: "@request.auth.id != ''",
+          createRule: "@request.auth.id != ''",
+          updateRule: "@request.auth.id != ''",
+          deleteRule: "@request.auth.id != '' && status = 'RASCUNHO'",
           fields: [
             { name: 'numero_hub', type: 'text', required: true }, // HUB-RES-XXXXXX
             { name: 'numero_sap', type: 'text' }, // NUNCA gerado aqui — apenas pós-integração real
-            { name: 'status', type: 'text', required: true }, // RASCUNHO | AGUARDANDO_INTEGRACAO_SAP | CRIADA_NO_SAP | EM_SEPARACAO | PARCIALMENTE_ATENDIDA | DISPONIVEL_RETIRADA | ATENDIDA | CANCELADA | RECUSADA
+            { name: 'status', type: 'text', required: true }, // ver STATUS_RESERVA (service)
             { name: 'prioridade', type: 'text', required: true }, // BAIXA | NORMAL | ALTA | URGENTE
             // Requisitante / criador
             { name: 'requisitante_id', type: 'text', required: true },
@@ -232,11 +233,11 @@ migrate(
         new Collection({
           name: 'reservas_itens',
           type: 'base',
-          listRule: null,
-          viewRule: null,
-          createRule: null,
-          updateRule: null,
-          deleteRule: null,
+          listRule: "@request.auth.id != ''",
+          viewRule: "@request.auth.id != ''",
+          createRule: "@request.auth.id != ''",
+          updateRule: "@request.auth.id != ''",
+          deleteRule: "@request.auth.id != ''",
           fields: [
             { name: 'reserva_id', type: 'text', required: true }, // id de reservas_cab
             { name: 'numero_item', type: 'number', required: true },
@@ -269,15 +270,15 @@ migrate(
         new Collection({
           name: 'reservas_audit',
           type: 'base',
-          listRule: null,
-          viewRule: null,
-          createRule: null,
+          listRule: "@request.auth.id != ''",
+          viewRule: "@request.auth.id != ''",
+          createRule: "@request.auth.id != ''",
           updateRule: null,
           deleteRule: null,
           fields: [
             { name: 'entidade', type: 'text', required: true }, // reservas_cab | reservas_itens
             { name: 'entidade_id', type: 'text', required: true },
-            { name: 'acao', type: 'text', required: true }, // CRIAR | SALVAR_RASCUNHO | ENVIAR | DUPLICAR | SOLICITAR_ALTERACAO | CANCELAR | SAP_SIMULAR_INTEGRACAO ...
+            { name: 'acao', type: 'text', required: true }, // CRIAR | SALVAR_RASCUNHO | ENVIAR | CANCELAR ...
             { name: 'usuario_id', type: 'text' },
             { name: 'usuario_nome', type: 'text' },
             { name: 'detalhes', type: 'text' }, // JSON livre
@@ -331,8 +332,9 @@ migrate(
           ativo: true,
         },
       ]
+      const parametrosCol = app.findCollectionByNameOrId('reservas_parametros')
       for (const p of seedParametros) {
-        const rec = new Record('reservas_parametros')
+        const rec = new Record(parametrosCol)
         rec.set('chave', p.chave)
         rec.set('valor', p.valor)
         rec.set('descricao', p.descricao)

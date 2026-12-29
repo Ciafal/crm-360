@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-23T12:12:34.473Z",
+  "generatedAt": "2026-12-29T11:42:47.333Z",
   "collections": [
     {
       "name": "users",
@@ -3736,6 +3736,498 @@
         }
       ],
       "indexes": ["CREATE UNIQUE INDEX idx_sop_config_chave ON sop_config (chave)"]
+    },
+    {
+      "name": "reservas_parametros",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != ''",
+        "view": "@request.auth.id != ''",
+        "create": "@request.auth.id != ''",
+        "update": "@request.auth.id != ''",
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "chave",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "valor",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "descricao",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "ativo",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "atualizado_por",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onUpdate"]
+        }
+      ],
+      "indexes": ["CREATE UNIQUE INDEX idx_reservas_param_chave ON reservas_parametros (chave)"]
+    },
+    {
+      "name": "catalogo_materiais",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != ''",
+        "view": "@request.auth.id != ''",
+        "create": "@request.auth.id != ''",
+        "update": "@request.auth.id != ''",
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "codigo",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "descricao",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "tipo",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "unidade",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "grupo_materia",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "estoque_depositos",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "estoque_total",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "ativo",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onUpdate"]
+        }
+      ],
+      "indexes": ["CREATE UNIQUE INDEX idx_catalogo_mat_codigo ON catalogo_materiais (codigo)"]
+    },
+    {
+      "name": "reservas_cab",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != ''",
+        "view": "@request.auth.id != ''",
+        "create": "@request.auth.id != ''",
+        "update": "@request.auth.id != ''",
+        "delete": "@request.auth.id != '' && status = 'RASCUNHO'"
+      },
+      "fields": [
+        {
+          "name": "numero_hub",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "numero_sap",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "prioridade",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "requisitante_id",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "requisitante_nome",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "requisitante_departamento",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "criado_por_id",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "criado_por_nome",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "empresa",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "centro",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "deposito",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "centro_custo",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "ordem",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "tipo_movimento",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "data_solicitacao",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "data_necessidade",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "justificativa",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "observacoes",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "integracao_sap_status",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "integracao_sap_mensagem",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "cancelado_por",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "cancelado_em",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "cancelamento_motivo",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "alteracao_solicitada_por",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "alteracao_solicitada_em",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onUpdate"]
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX idx_reservas_cab_numero ON reservas_cab (numero_hub)",
+        "CREATE INDEX idx_reservas_cab_status ON reservas_cab (status)",
+        "CREATE INDEX idx_reservas_cab_req ON reservas_cab (requisitante_id)",
+        "CREATE INDEX idx_reservas_cab_data_sol ON reservas_cab (data_solicitacao)"
+      ]
+    },
+    {
+      "name": "reservas_itens",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != ''",
+        "view": "@request.auth.id != ''",
+        "create": "@request.auth.id != ''",
+        "update": "@request.auth.id != ''",
+        "delete": "@request.auth.id != ''"
+      },
+      "fields": [
+        {
+          "name": "reserva_id",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "numero_item",
+          "type": "number",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "material_codigo",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "material_descricao",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "unidade",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "quantidade",
+          "type": "number",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "quantidade_atendida",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "deposito",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "data_necessidade",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "centro_custo",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "destinatario",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "observacao",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onUpdate"]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_reservas_itens_cab ON reservas_itens (reserva_id)",
+        "CREATE INDEX idx_reservas_itens_mat ON reservas_itens (material_codigo)"
+      ]
+    },
+    {
+      "name": "reservas_audit",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != ''",
+        "view": "@request.auth.id != ''",
+        "create": "@request.auth.id != ''",
+        "update": null,
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "entidade",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "entidade_id",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "acao",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "usuario_id",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "usuario_nome",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "detalhes",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "idempotencia_chave",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_reservas_audit_ent ON reservas_audit (entidade, entidade_id)",
+        "CREATE UNIQUE INDEX idx_reservas_audit_idem ON reservas_audit (idempotencia_chave)"
+      ]
     }
   ]
 }
