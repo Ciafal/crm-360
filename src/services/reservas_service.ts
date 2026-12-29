@@ -17,6 +17,20 @@ import type {
   DepartamentoContagem,
 } from '@/types/reservas'
 
+/** Cores dos badges por status (Tailwind) — usado em Minhas Reservas, Consulta Geral e Histórico. */
+export const STATUS_CORES: Record<string, string> = {
+  RASCUNHO: 'bg-slate-100 text-slate-700 border-slate-200',
+  AGUARDANDO_INTEGRACAO_SAP: 'bg-amber-100 text-amber-800 border-amber-200',
+  CRIADA_NO_SAP: 'bg-sky-100 text-sky-800 border-sky-200',
+  EM_SEPARACAO: 'bg-indigo-100 text-indigo-800 border-indigo-200',
+  PARCIALMENTE_ATENDIDA: 'bg-violet-100 text-violet-800 border-violet-200',
+  DISPONIVEL_RETIRADA: 'bg-cyan-100 text-cyan-800 border-cyan-200',
+  ATENDIDA: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+  CANCELADA: 'bg-rose-100 text-rose-800 border-rose-200',
+  RECUSADA: 'bg-rose-100 text-rose-800 border-rose-200',
+  AGUARDANDO_APROVACAO: 'bg-yellow-100 text-yellow-800 border-yellow-200',
+}
+
 /** Rótulos PT-BR dos status (seção 15 do escopo). */
 export const STATUS_LABEL: Record<string, string> = {
   RASCUNHO: 'Rascunho',
@@ -60,6 +74,20 @@ export function saldoPendente(
   item: Pick<ReservaItem, 'quantidade' | 'quantidadeAtendida'>,
 ): number {
   return Math.max(0, (item.quantidade ?? 0) - (item.quantidadeAtendida ?? 0))
+}
+
+/**
+ * Saldo pendente total de um conjunto de itens de uma reserva (função de módulo,
+ * usada por Minhas Reservas e Consulta Geral).
+ */
+export function saldoPendenteTotal(
+  itens: Array<Pick<ReservaItem, 'quantidade' | 'quantidadeAtendida'>> | ReservaItem[],
+): number {
+  if (!Array.isArray(itens)) return 0
+  return itens.reduce(
+    (acc, i) => acc + Math.max(0, (i?.quantidade ?? 0) - (i?.quantidadeAtendida ?? 0)),
+    0,
+  )
 }
 
 export const SAP_INTEGRACAO_PENDENTE_MSG =
@@ -335,7 +363,8 @@ class ReservasService {
     return { cabecalho: cab, itens }
   }
 
-  /** Salva rascunho ou envia como reserva final (status AGUARDANDO_INTEGRACAO_SAP). */
+  /** Salva rascunho ou envia como reserva final (status AGUARDANDO_INTEGRACAO_SAP).
+   */
   async salvarReserva(payload: {
     cabecalho: Omit<
       ReservaCabecalho,
@@ -346,6 +375,103 @@ class ReservasService {
     usuario: { id?: string; name?: string }
     reservaIdExistente?: string
   }): Promise<ReservaAcaoResultado> {
+    const erros = this.validar(payload.cabecalho, payload.itens, payload.final)
+    if (erros.length) return { ok: false, erros }
+    const status = payload.final ? 'AGUARDANDO_INTEGRACAO_SAP' : 'RASCUNHO'
+    const usuario = { id: payload.usuario.id, name: payload.usuario.name }
+    const dadosCab = this.toDadosCab(payload.cabecalho, usuario, status)
+    try {
+      // ----- Atualização de reserva existente (rascunho) ----------------------
+      if (payload.reservaIdExistente) {
+        const reservaId = payload.reservaIdExistente
+        await pb.collection('reservas_cab').update(reservaId, dadosCab)
+        await this.recriarItens(reservaId, payload.itens)
+        await registrarAuditoria(
+          'reservas_cab',
+          reservaId,
+          payload.final ? 'ENVIAR' : 'EDITAR_RASCUNHO',
+          usuario,
+          { status },
+        )
+        const existente = await this.buscarPorId(reservaId)
+        return { ok: true, reservaId, numeroHub: existente?.numeroHub }
+      }
+      // ----- Criação ---------------------------------------------------------
+      const numeroHub = proximoNumeroHub()
+      const rec = await pb.collection('reservas_cab').create({
+        ...dadosCab,
+        numero_hub: numeroHub,
+        numero_sap: '', // NUNCA gerar número SAP fictício
+      })
+      await this.recriarItens(rec.id, payload.itens)
+      await registrarAuditoria(
+        'reservas_cab',
+        rec.id,
+        payload.final ? 'ENVIAR' : 'SALVAR_RASCUNHO',
+        usuario,
+        { numeroHub },
+      )
+      // Tentativa de integração via adaptador (registra pendência real, sem simular SAP)
+      if (payload.final) {
+        const resultado = await sapAdapter.criarReservaSap(
+          { ...payload.cabecalho, id: rec.id, numeroHub, numeroSap: '' } as ReservaCabecalho,
+          payload.itens as ReservaItem[],
+        )
+        await registrarAuditoria(
+          'reservas_cab',
+          rec.id,
+          'SAP_TENTATIVA_INTEGRACAO',
+          usuario,
+          { adapter: sapAdapter.nome, resultado },
+          `sap_create:${rec.id}:${payload.cabecalho.dataSolicitacao || hojeISO()}`,
+        )
+        if (resultado.ok && resultado.numeroSap) {
+          await pb.collection('reservas_cab').update(rec.id, {
+            numero_sap: resultado.numeroSap,
+            status: 'CRIADA_NO_SAP',
+            integracao_sap_status: 'OK',
+            integracao_sap_mensagem: '',
+          })
+        }
+      }
+      return { ok: true, reservaId: rec.id, numeroHub }
+    } catch (err: any) {
+      console.error('[reservas] erro ao salvar reserva', err)
+      return { ok: false, erros: [err?.message || 'Erro ao salvar a reserva no HUB.'] }
+    }
+  }
+
+  private toDadosCab(
+    cab: Omit<ReservaCabecalho, 'id' | 'numeroHub' | 'numeroSap' | 'criadoEm' | 'atualizadoEm'>,
+    usuario: { id?: string; name?: string },
+    status: string,
+  ): Record<string, unknown> {
+    return {
+      status,
+      prioridade: cab.prioridade,
+      requisitante_id: cab.requisitanteId,
+      requisitante_nome: cab.requisitanteNome,
+      requisitante_departamento: cab.requisitanteDepartamento,
+      criado_por_id: usuario.id ?? cab.requisitanteId,
+      criado_por_nome: usuario.name ?? cab.requisitanteNome,
+      empresa: cab.empresa,
+      centro: cab.centro,
+      deposito: cab.deposito,
+      centro_custo: cab.centroCusto,
+      ordem: cab.ordem,
+      tipo_movimento: cab.tipoMovimento,
+      data_solicitacao: cab.dataSolicitacao || hojeISO(),
+      data_necessidade: cab.dataNecessidade,
+      justificativa: cab.justificativa,
+      observacoes: cab.observacoes,
+      integracao_sap_status: 'PENDENTE',
+      integracao_sap_mensagem:
+        status === 'AGUARDANDO_INTEGRACAO_SAP' ? SAP_INTEGRACAO_PENDENTE_MSG : '',
+    }
+  }
+
+  private async recriarItens(reservaId: string, itens: Omit<ReservaItem, 'id' | 'reservaId'>[]) {
+    // Recria itens (simples e consistente para a fatia 1)
     const erros = this.validar(payload.cabecalho, payload.itens, payload.final)
     if (erros.length) return { ok: false, erros }
 
@@ -451,28 +577,6 @@ class ReservasService {
     }
 
     return { ok: true, reservaId, numeroHub }
-  }
-
-  validar(
-    cabecalho: Partial<ReservaCabecalho>,
-    itens: Array<Partial<ReservaItem>>,
-    final: boolean,
-  ): string[] {
-    const erros: string[] = []
-    if (!cabecalho.empresa) erros.push('Informe a empresa.')
-    if (!cabecalho.centro) erros.push('Informe o centro.')
-    if (!cabecalho.tipoMovimento) erros.push('Informe o tipo de movimento.')
-    if (!cabecalho.dataNecessidade) erros.push('Informe a data de necessidade.')
-    if (!cabecalho.requisitanteId) erros.push('Requisitante não identificado.')
-    if (final && !cabecalho.justificativa?.trim())
-      erros.push('Para envio final, a justificativa é obrigatória.')
-    if (!itens.length) erros.push('Adicione pelo menos um item à reserva.')
-    itens.forEach((it, i) => {
-      if (!it.materialCodigo) erros.push(`Item ${i + 1}: selecione o material.`)
-      if (!it.quantidade || it.quantidade <= 0) erros.push(`Item ${i + 1}: quantidade inválida.`)
-      if (!it.deposito) erros.push(`Item ${i + 1}: informe o depósito.`)
-    })
-    return erros
   }
 
   // ----- Ações --------------------------------------------------------------
