@@ -48,6 +48,30 @@ export const STATUS_LABEL: Record<string, string> = {
 /** Status usado ao "salvar como reserva final" (sem número SAP nesta fatia). */
 export const GERAR_RESERVA_FINAL_STATUS = 'AGUARDANDO_INTEGRACAO_SAP'
 
+/**
+ * Cabeçalho recebido das telas (Nova Reserva / duplicar): os campos de ciclo de vida
+ * (cancelamento/alteração) são opcionais — quem os preenche é o serviço.
+ */
+export type ReservaCabecalhoEntrada = Omit<
+  ReservaCabecalho,
+  | 'id'
+  | 'numeroHub'
+  | 'numeroSap'
+  | 'criadoEm'
+  | 'atualizadoEm'
+  | 'canceladoPor'
+  | 'canceladoEm'
+  | 'cancelamentoMotivo'
+  | 'alteracaoSolicitadaPor'
+  | 'alteracaoSolicitadaEm'
+> & {
+  canceladoPor?: string
+  canceladoEm?: string
+  cancelamentoMotivo?: string
+  alteracaoSolicitadaPor?: string
+  alteracaoSolicitadaEm?: string
+}
+
 /** Estoque disponível do material (total ou por depósito). */
 export function calcularEstoqueDisponivel(
   material: CatalogoMaterial | null | undefined,
@@ -81,12 +105,12 @@ export function saldoPendente(
  * usada por Minhas Reservas e Consulta Geral).
  */
 export function saldoPendenteTotal(
-  itens: Array<Pick<ReservaItem, 'quantidade' | 'quantidadeAtendida'>> | ReservaItem[],
+  itens: Array<Pick<ReservaItem, 'quantidade' | 'quantidadeAtendida'>>,
 ): number {
   if (!Array.isArray(itens)) return 0
-  return itens.reduce(
+  return itens.reduce<number>(
     (acc, i) => acc + Math.max(0, (i?.quantidade ?? 0) - (i?.quantidadeAtendida ?? 0)),
-    0 as number,
+    0,
   )
 }
 
@@ -388,10 +412,7 @@ class ReservasService {
 
   /** Validação compartilhada entre rascunho e envio final (usada pela tela Nova Reserva). */
   validar(
-    cabecalho: Omit<
-      ReservaCabecalho,
-      'id' | 'numeroHub' | 'numeroSap' | 'criadoEm' | 'atualizadoEm'
-    >,
+    cabecalho: ReservaCabecalhoEntrada,
     itens: Omit<ReservaItem, 'id' | 'reservaId'>[],
     final: boolean,
   ): string[] {
@@ -418,10 +439,7 @@ class ReservasService {
   /** Salva rascunho ou envia como reserva final (status AGUARDANDO_INTEGRACAO_SAP).
    */
   async salvarReserva(payload: {
-    cabecalho: Omit<
-      ReservaCabecalho,
-      'id' | 'numeroHub' | 'numeroSap' | 'criadoEm' | 'atualizadoEm'
-    >
+    cabecalho: ReservaCabecalhoEntrada
     itens: Omit<ReservaItem, 'id' | 'reservaId'>[]
     final: boolean
     usuario: { id?: string; name?: string }
@@ -494,7 +512,7 @@ class ReservasService {
   }
 
   private toDadosCab(
-    cab: Omit<ReservaCabecalho, 'id' | 'numeroHub' | 'numeroSap' | 'criadoEm' | 'atualizadoEm'>,
+    cab: ReservaCabecalhoEntrada,
     usuario: { id?: string; name?: string },
     status: string,
   ): Record<string, unknown> {

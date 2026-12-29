@@ -125,7 +125,7 @@ export default function ReservasDashboard() {
     if (f.status?.length) params.set('status', f.status.join(','))
     if (f.dataDe) params.set('dataDe', f.dataDe)
     if (f.dataAte) params.set('dataAte', f.dataAte)
-    navigate(`/suprimentos/gestao-reservas/consulta?${params.toString()}`)
+    navigate(`/crm360/suprimentos/reservas/consulta?${params.toString()}`)
   }
 
   const maxPrioridade = useMemo(() => contagens?.length ?? 0, [contagens])
@@ -140,7 +140,7 @@ export default function ReservasDashboard() {
         </p>
       </div>
 
-      <Alert variant="warning">
+      <Alert variant="destructive">
         <TriangleAlert className="h-4 w-4" />
         <AlertTitle>Integração SAP pendente</AlertTitle>
         <AlertDescription>{SAP_INTEGRACAO_PENDENTE_MSG}</AlertDescription>
@@ -295,7 +295,7 @@ export default function ReservasDashboard() {
               variant="outline"
               onClick={() => {
                 setFiltros({})
-                navigate('/suprimentos/gestao-reservas/consulta')
+                navigate('/crm360/suprimentos/reservas/consulta')
               }}
             >
               Consultar com estes filtros

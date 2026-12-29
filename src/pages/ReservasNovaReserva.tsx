@@ -7,7 +7,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { pb } from '@/lib/pocketbase/client'
+import pb from '@/lib/pocketbase/client'
 import { useAuth } from '@/hooks/use-auth'
 import { useToast } from '@/hooks/use-toast'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -48,6 +48,7 @@ import {
   classificarEstoque,
   SAP_INTEGRACAO_PENDENTE_MSG,
 } from '@/services/reservas_service'
+import type { ReservaCabecalhoEntrada } from '@/services/reservas_service'
 import type {
   CatalogoMaterial,
   ReservaItem,
@@ -183,12 +184,14 @@ export default function ReservasNovaReserva() {
   }
 
   async function salvar(final: boolean) {
-    const cabecalho = {
-      status: undefined as never,
+    const cabecalho: ReservaCabecalhoEntrada = {
+      status: 'RASCUNHO',
       prioridade,
       requisitanteId: requisitante.requisitanteId,
       requisitanteNome: requisitante.requisitanteNome,
       requisitanteDepartamento: requisitante.requisitanteDepartamento,
+      criadoPorId: user?.id || '',
+      criadoPorNome: (user as any)?.name || (user as any)?.email || '',
       empresa,
       centro,
       deposito: '',
@@ -227,7 +230,7 @@ export default function ReservasNovaReserva() {
             ? `Reserva ${resultado.numeroHub} criada com identificação interna do HUB (integração SAP pendente).`
             : `Rascunho ${resultado.numeroHub} salvo.`,
         })
-        navigate('/suprimentos/gestao-reservas/minhas-reservas')
+        navigate('/crm360/suprimentos/reservas/minhas')
       } else {
         setErros(resultado.erros || [])
         toast({
@@ -278,7 +281,7 @@ export default function ReservasNovaReserva() {
         <Badge variant="outline">Catálogo local do HUB</Badge>
       </div>
 
-      <Alert variant="warning">
+      <Alert variant="destructive">
         <TriangleAlert className="h-4 w-4" />
         <AlertTitle>Integração SAP pendente</AlertTitle>
         <AlertDescription>{SAP_INTEGRACAO_PENDENTE_MSG}</AlertDescription>

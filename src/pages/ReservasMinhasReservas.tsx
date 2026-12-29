@@ -204,7 +204,7 @@ export default function ReservasMinhasReservas() {
             pendente.
           </p>
         </div>
-        <Button onClick={() => navigate('/suprimentos/gestao-reservas/nova')}>
+        <Button onClick={() => navigate('/crm360/suprimentos/reservas/nova')}>
           <PackageSearch className="mr-2 h-4 w-4" /> Nova reserva
         </Button>
       </div>

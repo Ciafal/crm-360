@@ -11,9 +11,23 @@ import type { ReservaCabecalho } from '@/types/reservas'
 
 export default function ReservasHistorico() {
   const [reservas, setReservas] = useState<ReservaCabecalho[] | null>(null)
+  const [eventosAuditoria, setEventosAuditoria] = useState<Array<{
+    reservaId: string
+    acao: string
+    data: string
+    usuario: string
+  }> | null>(null)
 
   useEffect(() => {
     let vivo = true
+    reservasService
+      .getEventosAuditoria()
+      .then((evs) => {
+        if (vivo) setEventosAuditoria(evs)
+      })
+      .catch(() => {
+        if (vivo) setEventosAuditoria([])
+      })
     reservasService
       .getReservas()
       .then((rs) => {
@@ -28,24 +42,27 @@ export default function ReservasHistorico() {
   }, [])
 
   const eventos = useMemo(() => {
-    if (!reservas) return []
-    const lista: { reserva: ReservaCabecalho; momento: string; descricao: string }[] = []
-    for (const r of reservas) {
-      for (const ev of r.auditoria || []) {
-        lista.push({
-          reserva: r,
-          momento: ev.data,
-          descricao: `${ev.acao}${ev.usuario ? ' — ' + ev.usuario : ''}`,
-        })
-      }
+    if (!reservas && !eventosAuditoria) return null
+    const lista: { reserva: ReservaCabecalho | null; momento: string; descricao: string }[] = []
+    for (const ev of eventosAuditoria || []) {
+      lista.push({
+        reserva: (reservas || []).find((r) => r.id === ev.reservaId) || null,
+        momento: ev.data,
+        descricao: `${ev.acao}${ev.usuario ? ' — ' + ev.usuario : ''}`,
+      })
+    }
+    for (const r of reservas || []) {
       lista.push({
         reserva: r,
         momento: r.criadoEm,
         descricao: `Reserva ${r.numeroHub} criada por ${r.criadoPorNome || r.requisitanteNome}`,
       })
     }
-    return lista.sort((a, b) => b.momento.localeCompare(a.momento)).slice(0, 80)
-  }, [reservas])
+    return lista
+      .filter((e) => e.reserva)
+      .sort((a, b) => (b.momento || '').localeCompare(a.momento || ''))
+      .slice(0, 80)
+  }, [reservas, eventosAuditoria])
 
   return (
     <div className="space-y-6">
