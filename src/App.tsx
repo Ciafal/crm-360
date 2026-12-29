@@ -34,6 +34,13 @@ import ParametrosSapPage from '@/pages/ParametrosSapPage'
 import { ProtectedAdminRoute } from '@/components/auth/ProtectedAdminRoute'
 import CentralIntegracoes from '@/pages/CentralIntegracoes'
 import AgenteFredPage from '@/pages/AgenteFredPage'
+import {
+  ReservasDashboard,
+  ReservasNovaReserva,
+  ReservasMinhasReservas,
+  ReservasConsultaGeral,
+  ReservasFatiaFutura,
+} from '@/pages/reservas'
 import SatisfacaoClientes from '@/pages/SatisfacaoClientes'
 import EstoquePage from '@/pages/EstoquePage'
 import CentralAcoesPage from '@/pages/CentralAcoesPage'
@@ -166,6 +173,43 @@ const App = () => (
                 <Route path="/crm360/estoque" element={<EstoquePage />} />
                 <Route path="/crm360/gestao-estoque" element={<EstoquePage />} />
                 <Route path="/crm360/catalogo" element={<EstoquePage />} />
+
+                {/* 12. Suprimentos — Gestão de Reservas (fatia 1) */}
+                <Route path="/crm360/suprimentos/reservas" element={<ReservasDashboard />} />
+                <Route path="/crm360/suprimentos/reservas/nova" element={<ReservasNovaReserva />} />
+                <Route
+                  path="/crm360/suprimentos/reservas/minhas"
+                  element={<ReservasMinhasReservas />}
+                />
+                <Route
+                  path="/crm360/suprimentos/reservas/consulta"
+                  element={<ReservasConsultaGeral />}
+                />
+                {/* Subitens ainda não implementados — estado "Fatia futura" */}
+                <Route
+                  path="/crm360/suprimentos/reservas/separacao"
+                  element={<ReservasFatiaFutura />}
+                />
+                <Route
+                  path="/crm360/suprimentos/reservas/atendimento"
+                  element={<ReservasFatiaFutura />}
+                />
+                <Route
+                  path="/crm360/suprimentos/reservas/administracao"
+                  element={<ReservasFatiaFutura />}
+                />
+                <Route
+                  path="/crm360/suprimentos/reservas/historico"
+                  element={<ReservasFatiaFutura />}
+                />
+                <Route
+                  path="/crm360/suprimentos/reservas/indicadores"
+                  element={<ReservasFatiaFutura />}
+                />
+                <Route
+                  path="/crm360/suprimentos/reservas/parametrizacoes"
+                  element={<ReservasFatiaFutura />}
+                />
 
                 {/* Módulos Complementares ("Mais") */}
                 {/* S&OP / Demanda / Forecast */}
